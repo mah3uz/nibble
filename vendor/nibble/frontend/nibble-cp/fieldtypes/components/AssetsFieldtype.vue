@@ -224,7 +224,7 @@ useSortable(gridRef, items, {
               :src="known.get(item.asset)!.thumbnail as string"
               alt=""
               class="relative rounded-md"
-              :class="{ 'size-10 object-cover': listMode }"
+              :class="listMode ? 'size-10 object-cover' : 'max-h-24 w-full object-contain'"
             />
             <FileIcon
               v-else
