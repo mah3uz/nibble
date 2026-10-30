@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import CpIcon from '@/components/cp/icons/CpIcon.vue'
-import { Button } from '@/components/ui/button'
 import { FieldDescription, FieldError } from '@/components/ui/field'
 import { Label } from '@/components/ui/label'
 import { isVisible } from '../conditions'
@@ -9,7 +7,8 @@ import type { FieldAction } from '../fieldtypes/actions'
 import { resolveFieldtype } from '../fieldtypes/registry'
 import { fieldConfig, type PublishField } from '../fieldtypes/types'
 import { getPath, joinPath } from '../lib/paths'
-import { useContainer } from './context'
+import { useContainer, useSectionActions } from './context'
+import FieldActionButtons from './FieldActionButtons.vue'
 import FieldInstructions from './FieldInstructions.vue'
 
 const props = defineProps<{
@@ -71,6 +70,9 @@ const readOnly = computed(
 
 const control = ref<{ fieldActions?: FieldAction[] }>()
 const actions = computed(() => (props.field.actions ? (control.value?.fieldActions ?? []) : []))
+const sectionActions = useSectionActions()
+// A field without a label has no row of its own, so its actions join its section's header.
+const actionsInSection = computed(() => !!props.field.hide_display && !!sectionActions)
 
 const showsInstructions = computed(
   () =>
@@ -106,7 +108,10 @@ watch(describedBy, linkDescription, { flush: 'post' })
     :data-field-path="path"
     :data-invalid="errors.length > 0 || undefined"
   >
-    <div v-if="!field.hide_display || actions.length" class="flex flex-col gap-1.5">
+    <Teleport v-if="actions.length && actionsInSection" defer :to="`#${sectionActions}`">
+      <FieldActionButtons :actions="actions" />
+    </Teleport>
+    <div v-if="!field.hide_display || (actions.length && !actionsInSection)" class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between gap-2">
         <Label v-if="!field.hide_display" :id="labelId" :for="path" class="block"
           >{{ field.display
@@ -115,21 +120,7 @@ watch(describedBy, linkDescription, { flush: 'post' })
             ><span class="sr-only"> (required)</span></template
           ></Label
         >
-        <div v-if="actions.length" class="flex items-center gap-1">
-          <Button
-            v-for="action in actions"
-            :key="action.title"
-            type="button"
-            variant="outline"
-            class="-my-1 h-7 rounded-md px-2"
-            :aria-label="action.title"
-            :title="action.title"
-            :disabled="action.disabled"
-            @click="action.run()"
-          >
-            <CpIcon :name="action.icon" class="size-3.5" />
-          </Button>
-        </div>
+        <FieldActionButtons v-if="actions.length && !actionsInSection" class="ms-auto" :actions="actions" />
       </div>
       <FieldDescription
         v-if="field.instructions && field.instructions_position === 'above'"

@@ -36,6 +36,8 @@ const addLabel = computed(() => (props.config.add_row as string) || 'Add row')
 const offerUndo = useUndoToast()
 const fullscreen = ref(false)
 
+const outsideFullscreen = useOutsideFullscreenLayer()
+
 defineFieldActions(
   offersFullscreen(props.config)
     ? [
@@ -43,7 +45,7 @@ defineFieldActions(
           title: 'Full screen',
           icon: () => (fullscreen.value ? 'fullscreen-close' : 'fullscreen-open'),
           run: () => (fullscreen.value = !fullscreen.value),
-          visible: useOutsideFullscreenLayer(),
+          visible: () => outsideFullscreen() && rows.value.length > 0,
           visibleWhenReadOnly: true,
         },
       ]

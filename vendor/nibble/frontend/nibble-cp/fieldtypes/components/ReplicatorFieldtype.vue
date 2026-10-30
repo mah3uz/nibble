@@ -43,6 +43,8 @@ const offerUndo = useUndoToast()
 const fullscreen = ref(false)
 const previews = computed(() => showsPreviews(props.config))
 
+const outsideFullscreen = useOutsideFullscreenLayer()
+
 defineFieldActions(
   offersFullscreen(props.config)
     ? [
@@ -50,7 +52,7 @@ defineFieldActions(
           title: 'Full screen',
           icon: () => (fullscreen.value ? 'fullscreen-close' : 'fullscreen-open'),
           run: () => (fullscreen.value = !fullscreen.value),
-          visible: useOutsideFullscreenLayer(),
+          visible: () => outsideFullscreen() && rows.value.length > 0,
           visibleWhenReadOnly: true,
         },
       ]
