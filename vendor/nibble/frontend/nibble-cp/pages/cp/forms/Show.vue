@@ -74,7 +74,7 @@ function open(row: ListingRow) {
 
     <div
       v-if="form.store"
-      class="-mb-2 flex flex-wrap items-center gap-x-4 border-b border-gray-200 text-sm text-gray-500 dark:border-gray-700"
+      class="mb-4 flex flex-wrap items-center gap-x-4 border-b border-gray-200 text-sm text-gray-500 dark:border-gray-700"
     >
       <Link
         v-for="tab in tabs"
