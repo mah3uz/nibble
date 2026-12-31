@@ -62,6 +62,7 @@ module Nibble
 
     def ssr
       return [ "skip", "Server rendering is off in this environment" ] unless InertiaRails.configuration.ssr_enabled
+      return [ "ok", "The Vite dev server renders pages" ] if InertiaRails::SSR.vite_dev_server_running?
 
       url = URI.join(InertiaRails.configuration.ssr_url.presence || "http://localhost:#{ENV.fetch('INERTIA_SSR_PORT', 13714)}", "/health")
       response = Net::HTTP.start(url.host, url.port, open_timeout: SSR_TIMEOUT, read_timeout: SSR_TIMEOUT) { |http| http.get(url.path) }

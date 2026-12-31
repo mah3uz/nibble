@@ -30,6 +30,14 @@ class Nibble::HealthTest < ActiveSupport::TestCase
     config.ssr_enabled, config.ssr_url = was
   end
 
+  def with_vite
+    was = InertiaRails::SSR.method(:vite_dev_server_running?)
+    InertiaRails::SSR.define_singleton_method(:vite_dev_server_running?) { true }
+    yield
+  ensure
+    InertiaRails::SSR.define_singleton_method(:vite_dev_server_running?, was)
+  end
+
   def http_server(status)
     server = TCPServer.new("127.0.0.1", 0)
     thread = Thread.new do
@@ -79,6 +87,13 @@ class Nibble::HealthTest < ActiveSupport::TestCase
     end
   ensure
     ENV["INERTIA_SSR_PORT"] = was
+  end
+
+  test "while the Vite dev server renders pages, nothing is asked of the separate renderer that isn't started" do
+    with_vite do
+      with_ssr(nil) { assert_equal [ "ok", "The Vite dev server renders pages" ], check("ssr").to_h.values_at(:status, :message) }
+      with_ssr(nil, enabled: false) { assert_equal "skip", check("ssr").status }
+    end
   end
 
   test "without Solid Queue the queue check steps aside rather than failing" do
