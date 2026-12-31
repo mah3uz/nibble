@@ -12,6 +12,8 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+## 0.27.1 — 2027-01-01 00:50 +0600
+
 ### What's new
 
 - **Content check looks at search titles.** It lists ones that name the site twice, are too long to be shown whole or are the
