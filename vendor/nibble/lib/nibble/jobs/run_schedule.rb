@@ -11,6 +11,7 @@ module Nibble
       def perform(now: Time.current)
         self.class.publish_due(now:)
         Tasks.tick(now:)
+        Rails.error.handle { Events.dispatch_pending }
       end
     end
   end

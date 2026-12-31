@@ -55,6 +55,28 @@ class Nibble::EventsTest < ActiveSupport::TestCase
     assert_equal 0, Nibble::Records::OutboxEvent.pending.count
   end
 
+  test "everything a large change left waiting is delivered by one dispatch, since nothing may come after it" do
+    Nibble::Records::OutboxEvent.insert_all!(Array.new(250) { |id| { name: "record.saved", payload: { "id" => id }, created_at: Time.current } })
+
+    assert_equal 250, Nibble::Events.dispatch_pending
+    assert_equal 0, Nibble::Records::OutboxEvent.pending.count
+  end
+
+  test "an event that keeps failing doesn't hold back the ones behind it" do
+    Nibble::Events.subscribe("record.saved", async: true) { |_, payload| raise "webhook down" if payload["id"] == 1 }
+    3.times { |id| Nibble::Records::OutboxEvent.create!(name: "record.saved", payload: { "id" => id + 1 }) }
+
+    assert_raises(RuntimeError) { Nibble::Events.dispatch_pending }
+    assert_equal [ 1 ], Nibble::Records::OutboxEvent.pending.map { |event| event.payload["id"] }
+  end
+
+  test "the schedule delivers events a stopped process left behind" do
+    Nibble::Records::OutboxEvent.create!(name: "record.saved", payload: { "id" => 4 })
+
+    Nibble::Jobs::RunSchedule.perform_now
+    assert_includes @delivered.to_a, [ "record.saved", 4 ]
+  end
+
   test "concurrent dispatchers deliver each event exactly once" do
     Nibble::Events.subscribe("record.saved", async: true) { sleep 0.01 }
     5.times { |id| Nibble::Records::OutboxEvent.create!(name: "record.saved", payload: { "id" => id }) }

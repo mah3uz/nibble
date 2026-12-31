@@ -34,8 +34,21 @@ module Nibble
         end
       end
 
-      def dispatch_pending(limit: 100)
-        Records::OutboxEvent.pending.order(:id).limit(limit).pluck(:id).count { |id| dispatch(id) }
+      # An event that keeps failing stays pending, but doesn't hold back the ones behind it.
+      def dispatch_pending(batch: 100)
+        delivered = last = 0
+        failure = nil
+        until (ids = Records::OutboxEvent.pending.where(id: (last + 1)..).order(:id).limit(batch).pluck(:id)).empty?
+          ids.each do |id|
+            delivered += 1 if dispatch(id)
+          rescue StandardError => error
+            failure ||= error
+          end
+          last = ids.last
+        end
+        raise failure if failure
+
+        delivered
       end
 
       private
