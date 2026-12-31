@@ -5,7 +5,7 @@ module Nibble
     KINDS = %w[link section fact picture title description].freeze
     STALE_AFTER = 1.day
     RUN_LIMIT = 30.minutes
-    KEY = "nibble/content_check/3".freeze
+    KEY = "nibble/content_check/4".freeze
     RUNNING_KEY = "nibble/content_check/running".freeze
     NAMED = 3
 
@@ -131,19 +131,7 @@ module Nibble
       { "kind" => kind, "title" => title(record), "field" => field, "message" => message, "url" => Cp::Related.edit_url(record), "ability" => ability(record), **more.stringify_keys }
     end
 
-    def title(record)
-      return record.item["title"] unless record.respond_to?(:title)
-
-      record.title.presence || untitled(record)
-    end
-
-    # Reviews and social posts often have no title, so their first words tell them apart.
-    def untitled(record)
-      item = record.is_a?(Records::Entry) ? record.collection_item : record.taxonomy_item
-      words = record.blueprint_fields.all.values.lazy.select { |field| %w[text textarea].include?(field.type) }
-        .filter_map { |field| record.values[field.handle].to_s.squish.presence }.first
-      [ "Untitled #{item["title"].to_s.singularize.downcase}", ("“#{words.truncate(40)}”" if words) ].compact.join(" ")
-    end
+    def title(record) = Cp::Related.title(record)
 
     def ability(record)
       case record

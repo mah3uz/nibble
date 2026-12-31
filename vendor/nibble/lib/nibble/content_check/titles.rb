@@ -14,7 +14,7 @@ module Nibble
           others = same[[ page.record.locale, page.full.downcase ]] - [ page ]
           [ ("Says “#{page.full}”, which names the site twice." if twice?(page)),
             ("Is #{page.base.length} characters long, and search engines cut it at about #{page.limit}." if page.base.length > page.limit),
-            ("Has the same title as #{others.first.record.title}#{" and #{others.size - 1} more" if others.many?}." if others.any?) ].compact.map { |message| [ page.record, message ] }
+            ("Has the same title as #{Cp::Related.title(others.first.record)}#{" and #{others.size - 1} more" if others.many?}." if others.any?) ].compact.map { |message| [ page.record, message ] }
         end
       end
 

@@ -94,7 +94,7 @@ module Nibble
 
         def item(entry, extra = {})
           {
-            "id" => entry.id, "type" => "entry", "title" => entry.title.to_s.presence || "Untitled", "path" => entry.uri,
+            "id" => entry.id, "type" => "entry", "title" => Related.title(entry), "path" => entry.uri,
             "status" => entry.shown_status, "live" => entry.live?, "updated_at" => entry.updated_at.utc.iso8601,
             "published_at" => entry.published_at&.utc&.iso8601,
             "edit_url" => "/cp/collections/#{entry.collection}/entries/#{entry.id}/edit"
@@ -252,7 +252,7 @@ module Nibble
           rows.map do |comment|
             entry = entries[comment.subject_id]
             { "id" => comment.id, "author" => authors[comment.author_id]&.name, "body" => comment.body.truncate(140),
-              "title" => entry.title.to_s.presence || "Untitled", "resolved" => comment.resolved_at.present?,
+              "title" => Related.title(entry), "resolved" => comment.resolved_at.present?,
               "created_at" => comment.created_at.utc.iso8601, "url" => "/cp/collections/#{entry.collection}/entries/#{entry.id}/edit" }
           end
         end

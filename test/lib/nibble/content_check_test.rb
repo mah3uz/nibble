@@ -112,13 +112,13 @@ class Nibble::ContentCheckTest < ActiveSupport::TestCase
     Nibble.config = was
   end
 
-  test "a record without a title is told from others like it by its first words" do
-    entry = article("Gone soon", "image" => [ { "asset" => image("photo.png").id.to_s } ], "notes" => "x")
-    entry.update_columns(title: nil, data: entry.data.except("title"))
-    assert_match "Shown on Untitled article with", found("picture").sole["message"]
+  test "an entry whose collection has no title is told from the others by its collection and slug, wherever it is named" do
+    picture = image("photo.png")
+    entry = article("Gone soon", "image" => [ { "asset" => picture.id.to_s } ])
+    entry.update_columns(title: nil, slug: "post-01", data: entry.data.except("title"))
 
-    block = Nibble::Records::LibraryBlock.new(title: "Praise", set_handle: "quote", locale: "en")
-    assert_equal "Praise", Nibble::ContentCheck.new(pages: FakePages.new({})).send(:title, block)
+    assert_match(/Shown on \S.*: post-01/, found("picture").sole["message"])
+    assert_match(/: post-01\z/, Nibble::Cp::Usage.new(picture).items.sole["title"])
   end
 
   test "search titles that name the site twice, run long or repeat are listed, and one that only mentions the site isn't" do

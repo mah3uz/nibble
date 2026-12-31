@@ -15,6 +15,17 @@ module Nibble
           end
         end
 
+        # A collection needn't have a title field, and "Untitled" doesn't say which of its entries is meant.
+        def title(source)
+          case source
+          when Records::GlobalSet, Records::NavigationTree then source.item&.[]("title").presence || source.handle.humanize
+          when Records::Asset then source.display_title
+          when Records::Entry then source.title.presence || "#{source.collection_item&.[]("title") || source.collection.humanize}: #{source.slug.presence || source.id}"
+          when Records::Term then source.title.presence || "#{source.taxonomy_item&.[]("title") || source.taxonomy.humanize}: #{source.slug.presence || source.id}"
+          else source.title.presence || "Untitled"
+          end
+        end
+
         def edit_url(source)
           case source
           when Records::Entry then "/cp/collections/#{source.collection}/entries/#{source.id}/edit"

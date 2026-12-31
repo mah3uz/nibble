@@ -12,6 +12,11 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+### Fixes
+
+- **An entry without a title is named by its collection and slug**, such as "Social posts: post-01", in Content check, **Used by**,
+  the dashboard and the warning before something is taken down. Several with the same text used to look alike.
+
 ## 0.27.1 — 2027-01-01 00:50 +0600
 
 ### What's new

@@ -31,13 +31,7 @@ module Nibble
         { "total" => sources.size, "items" => visible.map { |relation| { "title" => title(relation.source), "label" => label(relation.source, relation.field), "edit_url" => Related.edit_url(relation.source) } } }
       end
 
-      def title(source)
-        case source
-        when Records::GlobalSet then source.item&.[]("title") || source.handle.humanize
-        when Records::NavigationTree then source.handle.humanize
-        else source.title.presence || "Untitled"
-        end
-      end
+      def title(source) = Related.title(source)
 
       private
 
