@@ -1,6 +1,7 @@
 module Nibble
   module Fieldtypes
     class Textarea < Fieldtype
+      self.takes_facts = true
       self.categories = %w[text]
       self.contract_samples = [ "Line one\nLine two" ]
       self.selectable_in_forms = true

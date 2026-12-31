@@ -22,6 +22,7 @@ module Nibble
       "read_only" => ->(value) { BOOLEAN.(value) || CONDITIONAL.(value) },
       "edit_by" => ->(value) { value.is_a?(String) && value.match?(FieldAccess::NAME) },
       "advanced" => BOOLEAN,
+      "insertable" => BOOLEAN,
       "always_save" => BOOLEAN,
       "localizable" => BOOLEAN,
       "listable" => ->(value) { [ true, false, "hidden" ].include?(value) },
@@ -150,8 +151,16 @@ module Nibble
     end
     def pre_process_index = with_value(fieldtype.pre_process_index(value))
     def pre_process_validatable = with_value(fieldtype.pre_process_validatable(value))
-    def augment = with_value(fieldtype.augment(value))
-    def shallow_augment = with_value(fieldtype.shallow_augment(value))
+    def augment = with_value(fieldtype.augment(filled))
+    def shallow_augment = with_value(fieldtype.shallow_augment(filled))
+    def search_text = fieldtype.search_text(filled)
+
+    def insertable? = get("insertable") == true
+
+    # A title names its entry in lists, menus and addresses, where a reference would show as it's written.
+    def takes_facts? = !insertable? && fieldtype.takes_facts? && !(handle == "title" && parent_field.nil?)
+    def filled = takes_facts? ? fieldtype.fill(value) : value
+
     def meta = fieldtype.preload
 
     def config_errors
@@ -189,7 +198,7 @@ module Nibble
         "replicator_preview" => get("replicator_preview", true),
         "actions" => get("actions", true),
         **conditions,
-        **{ "required_when" => required_condition }.compact,
+        **{ "required_when" => required_condition, "takes_facts" => takes_facts?.presence }.compact,
         "config" => type_config
       }
     end

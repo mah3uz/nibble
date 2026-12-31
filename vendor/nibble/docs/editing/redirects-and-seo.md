@@ -104,6 +104,7 @@ The dashboard's **Top missing pages** widget shows the first few — add it with
 
 - **Links that lead nowhere:** links in text, buttons, blocks and menus to a page that was taken down or never existed.
 - **Links to a missing section:** a link such as `/pricing#teams` when that page has no `teams` section any more.
+- **Site settings that no longer exist:** text that names a setting the site has since dropped.
 - **Pictures without alt text**, each with the pages that show it.
 - **Pages without a description of their own**, or with the same one as another page. Pages kept out of search engines are
   left alone.

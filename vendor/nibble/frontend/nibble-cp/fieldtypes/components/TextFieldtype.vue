@@ -39,6 +39,7 @@ const counterClass = computed(() => {
         :placeholder="config.placeholder as string"
         :autocomplete="(config.autocomplete as string) || undefined"
         :readonly="isReadOnly"
+        data-takes-facts
         @update:model-value="onInput"
         @focus="emit('focus')"
         @blur="emit('blur')"

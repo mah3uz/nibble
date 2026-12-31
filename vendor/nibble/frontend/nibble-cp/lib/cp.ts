@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/vue3'
 import { computed, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import type { Fact } from './facts'
 
 export type CpCollection = { handle: string; title: string; create: { label: string; url: string } | null }
 
@@ -38,6 +39,7 @@ type CpProps = {
     hidden_nav: NavItem[]
     panel: boolean
     library: { view: boolean; edit: boolean; publish: boolean } | null
+    facts: Fact[]
     time_zone: string
     preferences: CpPreferences
     site_url: string

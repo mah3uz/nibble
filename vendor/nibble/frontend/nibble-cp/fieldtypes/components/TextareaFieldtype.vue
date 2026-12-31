@@ -25,6 +25,7 @@ const limit = computed(() => Number(props.config.character_limit) || 0)
       :rows="(config.rows as number) || 3"
       :placeholder="config.placeholder as string"
       :readonly="isReadOnly"
+      data-takes-facts
       @update:model-value="(raw) => updateDebounced((text = String(raw)))"
       @focus="emit('focus')"
       @blur="emit('blur')"

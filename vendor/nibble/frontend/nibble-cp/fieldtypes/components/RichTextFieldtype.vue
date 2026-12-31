@@ -22,6 +22,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { MarkdownPaste } from '@/lib/tiptap/markdownPaste'
 import { readingTime } from '@/lib/tiptap/readingTime'
 import { clone } from '../../lib/clone'
+import { useCp } from '../../lib/cp'
 import type { ItemSummary } from '../../lib/relationships'
 import { rowId } from '../../lib/rowId'
 import {
@@ -44,6 +45,7 @@ import {
   type LinkDialog,
 } from '../rich-text/globalLinks'
 import { sharedRow, useLibrary, type SharedSummary } from '../library'
+import { Facts } from '../rich-text/facts'
 import SetNodeView, { type SetNodeStorage } from '../rich-text/SetNodeView.vue'
 import type { PublishSetGroup } from '../types'
 import { offersFullscreen, useOutsideFullscreenLayer } from '../display'
@@ -51,10 +53,11 @@ import { fieldtypeEmits, fieldtypeProps, useFieldtype } from '../useFieldtype'
 import RecordSearch from './RecordSearch.vue'
 import SetPicker from './SetPicker.vue'
 
+const cp = useCp()
 const props = defineProps(fieldtypeProps)
 const emit = defineEmits(fieldtypeEmits)
 const { update, updateMeta, isReadOnly, defineFieldActions, expose } = useFieldtype(emit, props)
-defineExpose(expose)
+defineExpose({ ...expose, insertFact })
 
 const { offered } = useLibrary()
 const groups = computed(() => offered((props.config.sets as PublishSetGroup[]) ?? []))
@@ -100,6 +103,7 @@ const editor = useEditor({
     Markdown,
     MarkdownPaste,
     FindAndReplace.configure({ injectCSS: false, searchDebounceMs: 150 }),
+    ...(props.config.takes_facts ? [Facts.configure({ facts: () => cp.value.facts })] : []),
     ...hintExtensions(props.config),
     ...behaviourExtensions(props.config),
   ],
@@ -219,6 +223,10 @@ function duplicateSet(id: string) {
       .insertContentAt(offset + node.nodeSize, { type: 'set', attrs: { ...clone(node.attrs), id: copy } })
       .run()
   })
+}
+
+function insertFact(reference: string) {
+  editor.value?.chain().focus().insertContent({ type: 'text', text: reference }).run()
 }
 
 const fullscreen = ref(false)

@@ -43,7 +43,16 @@ To add a social link, choose **Add link**, then fill in its label and address.
 
 Pages you have not touched pick up the new setting too: change the tagline and every page that shows it changes.
 
-### 3.1 Put an earlier version back
+### 3.1 Use a setting in your text
+
+Some settings, such as a phone number or a price, can be put into text. Where a text field has a braces button (**Insert a site
+setting**) beside its label, place the cursor where the words should go, choose the button, then the setting. Formatted text
+shows it as a small box; a plain field shows a reference such as `{global.site.phone}`, with what visitors read underneath.
+
+When the setting changes, every page that uses it changes too. The settings group lists those pages, so you can see what a
+change touches. An entry's title can't hold one.
+
+### 3.2 Put an earlier version back
 
 **History**, at the top of a group, lists every save: when, who, and what each field was before and after. Find the one you
 want and choose **Restore**. The site changes at once, and what you replaced stays in the history, so you can go back.

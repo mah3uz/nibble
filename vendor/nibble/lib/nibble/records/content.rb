@@ -28,7 +28,12 @@ module Nibble
           .reject { |relation| relation.source.nil? || relation.source.trashed? || relation.source == self }
       end
 
-      def relation_rows = RecordValues.new(self).relations(values)
+      def relation_rows
+        read = blueprint_fields.add_values(values).flat_map do |field|
+          Facts.global_ids(field.value, locale).each_with_index.map { |id, position| [ field.handle, "global", id, position ] }
+        end
+        RecordValues.new(self).relations(values) + read
+      end
 
       def event_payload = { "type" => record_type, "id" => id, "locale" => locale }
 

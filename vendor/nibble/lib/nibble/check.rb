@@ -46,7 +46,14 @@ module Nibble
         problem(item.path, "orderable is for entries kept in the database: give files an order in their front matter") if item["files"].present?
       end
       schema.globals.each do |item|
-        capture(item.path) { check_fields(global_blueprint(item, schema).fields, item.path) }
+        capture(item.path) do
+          fields = global_blueprint(item, schema).fields
+          check_fields(fields, item.path, global: true)
+          fields.select(&:insertable?).each do |field|
+            problem(item.path, "field '#{field.handle}' can't be insertable: only a #{Facts::TYPES.to_sentence(two_words_connector: ' or ', last_word_connector: ' or ')} field can") unless Facts::TYPES.include?(field.type)
+            problem(item.path, "field '#{field.handle}' can't be insertable and encrypted: anyone reading a page would see it") if field.get("encrypt")
+          end
+        end
       end
       capture("schema") { Library.problems(schema).each { |path, message| problem(path, message) } }
       schema.forms.each do |item|
@@ -85,8 +92,9 @@ module Nibble
       nil
     end
 
-    def check_fields(fields, source, form: false, unique: [])
+    def check_fields(fields, source, form: false, global: false, unique: [])
       fields.each do |field|
+        problem(source, "field '#{field.path}' can't be insertable: only a global's own fields can") if field.insertable? && !global
         rule_names = (field.validation_rules + Validation.explode(field.fieldtype.rules)).map { |rule| rule.to_s.split(":", 2).first }
         rule_names.each do |name|
           problem(source, "field '#{field.path}' uses unknown validation rule '#{name}'") unless Validation.known?(name)
@@ -189,6 +197,7 @@ module Nibble
       check_uris(schema) if @config.equal?(Nibble.config)
       check_required_toggles(schema) if @config.equal?(Nibble.config)
       check_text_formats(schema) if @config.equal?(Nibble.config)
+      check_facts(schema) if @config.equal?(Nibble.config)
     end
 
     def database_behind? = ActiveRecord::Base.connection_pool.migration_context.needs_migration?
@@ -267,6 +276,16 @@ module Nibble
       end
     rescue ActiveRecord::StatementInvalid
       nil
+    end
+
+    def check_facts(schema)
+      each_saved_set(schema) do |source, records, noun|
+        missing = Hash.new(0)
+        records.select(:id, :data).find_each { |record| Facts.unknown(record.data).each { |name| missing[name] += 1 } }
+        missing.each do |name, count|
+          @warnings << Problem.new(source:, level: :warning, message: "#{count} #{noun.pluralize(count)} #{count == 1 ? 'names' : 'name'} #{name}, which isn't an insertable field of a global, so it shows as written")
+        end
+      end
     end
 
     def check_text_formats(schema)

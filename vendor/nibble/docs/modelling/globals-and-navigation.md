@@ -93,6 +93,33 @@ package import; a link whose field is later taken out of the schema shows the ad
 Apps writing Markdown through the [management API](../extending/management-api.md) write the same link as
 `[Apply](global:site.apply_url)`, and read it back that way.
 
+### 1.3 Using a global's words in text
+
+A phone number, opening hours or a price often sits in many sentences and changes once a year. Mark its field
+`insertable: true` and editors can put it in their text instead of typing it again:
+
+```yaml
+            - handle: phone
+              field: { type: text, insertable: true }
+            - handle: call_out_fee
+              field: { type: decimal, prepend: "$", insertable: true }
+```
+
+`text`, `textarea`, `integer` and `decimal` fields can be insertable, with their `prepend` and `append`. Text, textarea,
+Markdown, rich text and search settings fields then have an **Insert a site setting** button that lists each one with the
+value it holds now. An editor who fills in a phone number once changes it in every sentence, meta description, search result,
+feed and API response that names it, and the global's own screen lists the pages that use it.
+
+What is stored is a reference, `{global.company.phone}`, which people, apps and imported spreadsheets can also type. Themes
+receive the finished words and need no code. A few rules:
+
+- Only an insertable field is filled in. Any other reference shows as written; the
+  [content check](../editing/redirects-and-seo.md#5-find-problems-before-visitors-do) and `bin/rails nibble:check` report one whose field is gone.
+- Inside code, inline or in a block, a reference always shows as written.
+- An entry's title, and text fields for an email address, URL or number, aren't filled in.
+- A value is only words: formatting typed into it isn't applied in rich text, and it can't name another setting.
+- The value comes from the entry's language, then from the site's default language.
+
 ## 2. Navigation
 
 A navigation is a menu: a tree of links editors arrange by dragging. Nibble ships `main` and `footer`.

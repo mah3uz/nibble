@@ -64,6 +64,7 @@ async function render() {
       :placeholder="config.placeholder as string"
       :readonly="isReadOnly"
       class="font-mono text-[13px]"
+      data-takes-facts
       @update:model-value="(raw) => updateDebounced((text = String(raw)))"
       @focus="emit('focus')"
       @blur="emit('blur')"

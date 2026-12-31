@@ -6,6 +6,8 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { fieldtypeEmits, fieldtypeProps, useFieldtype } from '../useFieldtype'
 import { useSiblings } from '../useSiblings'
+import { useCp } from '@/lib/cp'
+import { fillFacts } from '@/lib/facts'
 import AssetsFieldtype from './AssetsFieldtype.vue'
 
 type Seo = {
@@ -19,6 +21,7 @@ type Seo = {
   schema_type: string | null
 }
 
+const cp = useCp()
 const props = defineProps(fieldtypeProps)
 const emit = defineEmits(fieldtypeEmits)
 const { update, updateDebounced, isReadOnly, expose } = useFieldtype(emit, props)
@@ -33,8 +36,8 @@ const set = (key: keyof Seo, value: unknown, debounce = true) =>
 
 const fallbackTitle = computed(() => String(siblings.value.title ?? ''))
 const fallbackDescription = computed(() => String(siblings.value.excerpt ?? ''))
-const title = computed(() => seo.value.title || fallbackTitle.value)
-const description = computed(() => seo.value.description || fallbackDescription.value)
+const title = computed(() => fillFacts(seo.value.title || fallbackTitle.value, cp.value.facts))
+const description = computed(() => fillFacts(seo.value.description || fallbackDescription.value, cp.value.facts))
 const titleLimit = computed(() => Number(props.config.title_limit) || 60)
 const descriptionLimit = computed(() => Number(props.config.description_limit) || 160)
 const schemaTypes = computed(() => (props.config.schema_types as string[]) ?? [])
@@ -70,6 +73,7 @@ const imageConfig = computed(() => ({
         :model-value="seo.title ?? ''"
         :disabled="isReadOnly"
         :placeholder="fallbackTitle"
+        data-takes-facts
         @update:model-value="(text) => set('title', String(text))"
       />
     </div>
@@ -91,6 +95,7 @@ const imageConfig = computed(() => ({
         rows="3"
         :disabled="isReadOnly"
         :placeholder="fallbackDescription"
+        data-takes-facts
         @update:model-value="(text) => set('description', String(text))"
       />
     </div>

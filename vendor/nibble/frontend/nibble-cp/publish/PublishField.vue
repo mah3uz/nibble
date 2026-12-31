@@ -5,11 +5,14 @@ import { Label } from '@/components/ui/label'
 import { isVisible } from '../conditions'
 import type { FieldAction } from '../fieldtypes/actions'
 import { resolveFieldtype } from '../fieldtypes/registry'
+import { useCp } from '../lib/cp'
+import { factReference, fillFacts, insertText, type Fact } from '../lib/facts'
 import { fieldConfig, type PublishField } from '../fieldtypes/types'
 import { flushFieldUpdates } from '../fieldtypes/useFieldtype'
 import { getPath, joinPath } from '../lib/paths'
 import { useContainer, useSectionActions } from './context'
 import FieldActionButtons from './FieldActionButtons.vue'
+import InsertFact from './InsertFact.vue'
 import FieldInstructions from './FieldInstructions.vue'
 
 const props = defineProps<{
@@ -69,7 +72,7 @@ const readOnly = computed(
     (props.field.read_only_when != null && isVisible(props.field.read_only_when, conditionContext.value)),
 )
 
-const control = ref<{ fieldActions?: FieldAction[] }>()
+const control = ref<{ fieldActions?: FieldAction[]; insertFact?: (reference: string) => void }>()
 const actions = computed(() => (props.field.actions ? (control.value?.fieldActions ?? []) : []))
 const sectionActions = useSectionActions()
 // A field without a label has no row of its own, so its actions join its section's header.
@@ -87,6 +90,26 @@ const describedBy = computed(() =>
   [showsInstructions.value && instructionsId.value, errors.value.length > 0 && errorId.value].filter(Boolean).join(' '),
 )
 const wrapper = useTemplateRef<HTMLElement>('wrapper')
+
+const cp = useCp()
+const facts = computed(() => (props.field.takes_facts && !readOnly.value ? (cp.value.facts ?? []) : []))
+const shownAs = computed(() => {
+  if (!props.field.takes_facts || typeof value.value !== 'string') return null
+  const filled = fillFacts(value.value, cp.value.facts ?? [])
+  return filled === value.value ? null : filled
+})
+const lastFocused = ref<HTMLElement | null>(null)
+const takesFacts = (element: unknown): element is HTMLInputElement | HTMLTextAreaElement =>
+  element instanceof HTMLElement && 'takesFacts' in element.dataset
+function insertFact(fact: Fact) {
+  const reference = factReference(fact)
+  if (control.value?.insertFact) return control.value.insertFact(reference)
+  const target = takesFacts(lastFocused.value)
+    ? lastFocused.value
+    : wrapper.value?.querySelector<HTMLInputElement>('[data-takes-facts]')
+  if (target) insertText(target, reference)
+}
+
 const LABELABLE = new Set(['button', 'input', 'meter', 'output', 'progress', 'select', 'textarea'])
 
 // Fieldtypes put the id they are given on their control, so linking it here spares each one, an extension's too, a prop.
@@ -108,6 +131,7 @@ watch(describedBy, linkDescription, { flush: 'post' })
     :class="['form-group flex min-w-0 flex-col gap-2', `field-w-${field.width}`]"
     :data-field-path="path"
     :data-invalid="errors.length > 0 || undefined"
+    @focusin="lastFocused = $event.target as HTMLElement"
     @focusout="flushFieldUpdates"
   >
     <Teleport v-if="actions.length && actionsInSection" defer :to="`#${sectionActions}`">
@@ -122,7 +146,10 @@ watch(describedBy, linkDescription, { flush: 'post' })
             ><span class="sr-only"> (required)</span></template
           ></Label
         >
-        <FieldActionButtons v-if="actions.length && !actionsInSection" class="ms-auto" :actions="actions" />
+        <div class="ms-auto flex items-center gap-1">
+          <InsertFact v-if="facts.length" :facts="facts" @insert="insertFact" />
+          <FieldActionButtons v-if="actions.length && !actionsInSection" :actions="actions" />
+        </div>
       </div>
       <FieldDescription
         v-if="field.instructions && field.instructions_position === 'above'"
@@ -151,6 +178,7 @@ watch(describedBy, linkDescription, { flush: 'post' })
     <p v-else class="text-sm text-red-600">
       This field can't be shown here ({{ field.component }}). Ask a developer to check its type.
     </p>
+    <FieldDescription v-if="shownAs" class="line-clamp-3">Shows as: {{ shownAs }}</FieldDescription>
     <FieldDescription v-if="field.instructions && field.instructions_position === 'below'" :id="instructionsId"
       ><FieldInstructions :text="field.instructions"
     /></FieldDescription>

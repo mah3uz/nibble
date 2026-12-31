@@ -13,6 +13,7 @@ module Nibble
     class_attribute :defaultable, instance_writer: false, default: true
     class_attribute :display_only, instance_writer: false, default: false
     class_attribute :bulk_editable, instance_writer: false, default: true
+    class_attribute :takes_facts, instance_writer: false, instance_predicate: false, default: false
     class_attribute :relationship, instance_writer: false, default: false
     class_attribute :config_field_items, instance_writer: false, default: {}
     class_attribute :extra_config_field_items, instance_writer: false, default: {}
@@ -80,6 +81,10 @@ module Nibble
 
     def migrate_config(config) = config
     def config_problems = []
+
+    # Whether its words may name a global's insertable field, and those words with each one filled in.
+    def takes_facts? = takes_facts
+    def fill(value) = Facts.fill(value)
 
     def default_value = nil
     def pre_process(raw) = raw

@@ -3,6 +3,7 @@ module Nibble
     class Text < Fieldtype
       INPUT_TYPES = %w[color date email hidden month number password tel text time url week].freeze
 
+      self.takes_facts = true
       self.categories = %w[text]
       self.contract_samples = [ "Hello", nil ]
       self.selectable_in_forms = true
@@ -18,6 +19,8 @@ module Nibble
           "append" => { "type" => "text", "width" => 50 }
         } }
       ]
+
+      def takes_facts? = [ nil, "text" ].include?(config("input_type"))
 
       def process(value)
         return value unless config("input_type") == "number"

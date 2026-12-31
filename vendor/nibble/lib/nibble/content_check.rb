@@ -2,7 +2,7 @@ module Nibble
   # What an editor would want to tidy up in what visitors see now: links that lead nowhere, pictures with no
   # description and pages search engines can't describe.
   class ContentCheck
-    KINDS = %w[link section picture description].freeze
+    KINDS = %w[link section fact picture description].freeze
     STALE_AFTER = 1.day
     RUN_LIMIT = 30.minutes
     KEY = "nibble/content_check".freeze
@@ -53,6 +53,7 @@ module Nibble
         fields.each do |field|
           field.fieldtype.links(field.value).uniq.each { |href| add_link(found, record, field.display, href) }
           field.fieldtype.pictures(field.value).each { |id, alt| pictures[id.to_i] << title(record) if alt.blank? }
+          Facts.unknown(field.value).each { |name| found << finding("fact", record, field.display, "Names #{name}, which isn't a setting that can be inserted, so it shows as written.") }
         end
       end
       each_menu { |tree, label, href| add_link(found, tree, label, href) }

@@ -7,6 +7,7 @@ module Nibble
       LINK = %r{(?<!!)\[[^\]]*\]\(<?((?:https?:/)?[/#][^\s)>]*)}
       PICTURE = %r{!\[([^\]]*)\]\(nibble://asset/([^\s)"']+)}
 
+      self.takes_facts = true
       self.categories = %w[text structured]
       self.contract_samples = [ "## Heading\n\nSome **text**.", nil ]
       self.keywords = %w[markdown text prose docs]

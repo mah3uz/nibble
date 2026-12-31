@@ -13,6 +13,7 @@ export type PublishField = {
   width: Width
   required: boolean
   required_when?: Record<string, unknown>
+  takes_facts?: boolean
   visibility: Visibility
   read_only: boolean
   advanced?: boolean

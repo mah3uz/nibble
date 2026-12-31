@@ -7,6 +7,7 @@ module Nibble
       INLINE_NODES = %w[text hardBreak].freeze
       DEFAULT_BUTTONS = %w[h2 h3 bold italic unorderedlist orderedlist removeformat quote anchor image table].freeze
 
+      self.takes_facts = true
       self.categories = %w[text structured]
       self.contract_samples = [ [ { "type" => "paragraph", "content" => [ { "type" => "text", "text" => "Hi" } ] } ], nil ]
       self.keywords = %w[rich text editor wysiwyg html]

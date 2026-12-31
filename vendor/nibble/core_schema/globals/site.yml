@@ -17,7 +17,7 @@ blueprint:
             - handle: favicon
               field: { type: assets, max_files: 1, alt: none, allowed_types: [ico, png, svg], width: 50 }
             - handle: contact_email
-              field: { type: text, input_type: email }
+              field: { type: text, input_type: email, insertable: true }
             - handle: social_links
               field:
                 type: grid

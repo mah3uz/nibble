@@ -123,7 +123,7 @@ module Nibble
           next [] unless sets_config.dig(row[:type].to_s, "fields")
 
           own = row_set_fields(row[:type], row[:values], row[:index]).add_values(row[:values])
-            .flat_map { |nested| nested.fieldtype.public_send(method, nested.value) }
+            .flat_map { |nested| method == :search_text ? nested.search_text : nested.fieldtype.public_send(method, nested.value) }
           shared_row?(row[:type], row[:values]) ? shared_values(row, method) + own : own
         end
       end
@@ -135,7 +135,7 @@ module Nibble
         when :dependencies then [ "block:#{id}" ]
         when :search_text
           block = Library.block(id, row[:type]) or return []
-          block.shown_fields.add_values(block.values).map { |field| field.fieldtype.search_text(field.value) }
+          block.shown_fields.add_values(block.values).map(&:search_text)
         else []
         end
       end

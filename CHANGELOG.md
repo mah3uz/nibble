@@ -92,6 +92,14 @@ since would go with it.
 - **Import a spreadsheet.** The upload button above a list of entries or terms takes a CSV file: match its columns,
   see what would be added, changed or refused, then import it in the background. New entries are drafts and live ones
   keep the change in a draft. A file the list exported changes nothing until you edit it.
+- **Say a fact once.** Mark a global's field `insertable: true` and editors can put it in any text: a phone number,
+  opening hours, a price. Change it once and every sentence, meta description, search result, feed and API response
+  that names it changes, with no theme code. The global lists the pages that use it, and a reference to a field that
+  is gone is reported.
+
+### Changed
+
+- A list's CSV export ends with an **ID** column, which an import uses to find each entry.
 
 ### What's fixed
 

@@ -22,6 +22,7 @@ module Nibble
           format_locale: format_locale,
           time_zone: Time.zone.tzinfo.name,
           library: library_share,
+          facts: Nibble::Facts.choices,
           panel: request.headers["Sec-Fetch-Dest"] == "iframe",
           site_url: Nibble.config.url,
           session: { lifetime: Nibble.config.session_idle.to_i, remaining: Nibble::Current.session&.remaining },

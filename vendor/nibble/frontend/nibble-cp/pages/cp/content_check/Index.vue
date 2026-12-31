@@ -8,7 +8,7 @@ import PageHeader from '@/components/cp/page/PageHeader.vue'
 import { Button } from '@/components/ui/button'
 import { timeAgo } from '@/lib/format'
 
-type Kind = 'link' | 'section' | 'picture' | 'description'
+type Kind = 'link' | 'section' | 'fact' | 'picture' | 'description'
 type Row = { title: string; field: string; message: string; url: string }
 
 const props = defineProps<{
@@ -20,6 +20,7 @@ const props = defineProps<{
 const TITLES: Record<Kind, string> = {
   link: 'Links that lead nowhere',
   section: 'Links to a missing section',
+  fact: 'Site settings that no longer exist',
   picture: 'Pictures without alt text',
   description: 'Pages without a description of their own',
 }

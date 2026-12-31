@@ -8,6 +8,7 @@ module Nibble
       IMAGE_TYPES = %w[jpg jpeg png webp gif avif].freeze
       ImageField = Data.define(:config, :value)
 
+      self.takes_facts = true
       self.categories = %w[special]
       self.contract_samples = [ { "title" => "Title", "noindex" => true }, nil ]
       self.selectable_in_forms = false
@@ -18,6 +19,8 @@ module Nibble
       }
 
       def default_value = {}
+
+      def fill(value) = value.is_a?(Hash) ? value.merge(value.slice("title", "description").transform_values { |text| Facts.fill(text) }) : value
 
       def pre_process(value)
         value = value.to_h.stringify_keys

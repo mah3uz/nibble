@@ -20,7 +20,7 @@ module Nibble
       @preload.load(records)
       children = include.include?("children") && depth < MAX_DEPTH ? children_of(records) : {}
       children = children.transform_values { |list| present(list, fields:, include:, depth: depth + 1) }
-      Resolvers.with_overrides(@preload.resolvers) do
+      overriding do
         records.map do |record|
           next present_one(record, fields:, include:, depth:, seen: Set[key(record)]) unless children.key?(record.id)
 
@@ -34,7 +34,7 @@ module Nibble
     def present_global(global)
       Dependencies.add("global:#{global.handle}")
       @preload.load([ global ])
-      Resolvers.with_overrides(@preload.resolvers) do
+      overriding do
         values = global.blueprint_fields.add_values(global.values).augment.values
         { "handle" => global.handle, "locale" => global.locale }.merge(values.except(*hidden(global.blueprint_fields)))
       end
@@ -196,8 +196,10 @@ module Nibble
     def augmented(fields, values)
       return {} if fields.empty?
 
-      Resolvers.with_overrides(@preload.resolvers) { fields.add_values(values.to_h.stringify_keys).augment.values.except(*hidden(fields)) }
+      overriding { fields.add_values(values.to_h.stringify_keys).augment.values.except(*hidden(fields)) }
     end
+
+    def overriding(&) = Facts.within(@context.locale) { Resolvers.with_overrides(@preload.resolvers, &) }
 
     def key(record) = "#{record.record_type}:#{record.id}"
   end

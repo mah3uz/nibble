@@ -43,6 +43,7 @@ the option has no default and is simply off.
 | `read_only` | `true`, `false`, or a [condition](conditions.md#required-and-read_only-conditions) | `false` | shown but not editable, and kept as it is on every save. A condition makes it read-only only while it passes |
 | `edit_by` | a name in lowercase letters, numbers and underscores | — | only people whose role has **Change … fields** for that name can change the field; it is read-only for the others. See [Fields for some people](../modelling/blueprints.md#21-fields-for-some-people) |
 | `advanced` | `true`, `false` | `false` | the editor folds the field away under **Advanced**, at the end of its section or block |
+| `insertable` | `true`, `false` | `false` | a global's own `text`, `textarea`, `integer` or `decimal` field: editors can [put its value in their text](../modelling/globals-and-navigation.md#13-using-a-globals-words-in-text) |
 | `always_save` | `true`, `false` | `false` | keeps the field's validation running while a [condition](conditions.md#what-a-hidden-field-keeps) hides it |
 | `localizable` | `true`, `false` | `false` | the value differs per locale. `files`, `calculation` and `note` can't be localised |
 | `listable` | `true`, `hidden`, `false` | `hidden` | `true` shows the field as a column in the collection's listing, `hidden` offers it in the column picker, `false` never lists it. A `note` is never listed |

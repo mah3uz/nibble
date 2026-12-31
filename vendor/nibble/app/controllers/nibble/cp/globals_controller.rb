@@ -30,6 +30,7 @@ module Nibble
           meta: { id: record.id, status: "published", live: true, lock_version: record.lock_version, permalink: nil, locale: record.locale,
                   updated_at: record.updated_at&.utc&.iso8601, updated_by: nil, workflow: "simple", workflow_status: nil },
           draft: nil,
+          usage: record.persisted? ? Nibble::Cp::Usage.new(record).props(Nibble::Current.user) : nil,
           can: { edit: true, publish: false, delete: false, review: false },
           urls: { update: edit_cp_global_path(item.handle).sub("/edit", ""), publish: nil, unpublish: nil, submit: nil,
                   approve: nil, reject: nil, discard: nil, trash: nil, preview: nil,

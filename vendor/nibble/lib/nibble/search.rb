@@ -37,7 +37,7 @@ module Nibble
 
       def index_record(record)
         remove(record)
-        insert_record(record) if searchable?(record)
+        Facts.within(record.locale) { insert_record(record) } if searchable?(record)
       end
 
       # Pages written as files publish no events, so the folder is indexed as a whole whenever it is read.
@@ -123,7 +123,7 @@ module Nibble
         handles = fields.handles - [ "title" ] if handles.empty?
         text = handles.filter_map do |handle|
           field = fields.get(handle) or next
-          field.fieldtype.search_text(record.values[handle])
+          field.with_value(record.values[handle]).search_text
         end
         # A file's words are in the file, not in a field, so they are read rather than looked up.
         text << Markdown.text(record.body) if record.is_a?(Files::Page) && !handles.include?(record.body_field)

@@ -97,7 +97,7 @@ module Nibble
 
       def nested_row_values(value, method)
         Array(value).each_with_index.flat_map do |row, index|
-          row_fields(index).add_values(row.to_h.stringify_keys).flat_map { |nested| nested.fieldtype.public_send(method, nested.value) }
+          row_fields(index).add_values(row.to_h.stringify_keys).flat_map { |nested| method == :search_text ? nested.search_text : nested.fieldtype.public_send(method, nested.value) }
         end
       end
 
