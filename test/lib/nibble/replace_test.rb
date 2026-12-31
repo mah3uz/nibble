@@ -8,6 +8,7 @@ class Nibble::ReplaceTest < ActiveSupport::TestCase
     schema = @nibble_themes.join("records", "schema")
     schema.join("blueprints/collections/articles/article.yml").write({ "title" => "Article", "tabs" => { "main" => { "sections" => [ { "fields" => [
       { "handle" => "title", "field" => { "type" => "text" } },
+      { "handle" => "slug", "field" => { "type" => "slug" } },
       { "handle" => "line", "field" => { "type" => "text" } },
       { "handle" => "words", "field" => { "type" => "markdown" } },
       { "handle" => "link", "field" => { "type" => "text", "input_type" => "url" } },
@@ -38,18 +39,17 @@ class Nibble::ReplaceTest < ActiveSupport::TestCase
   def view_only(*abilities) = editor.roles.each { |role| role.update!(abilities:) }
 
   test "words change in every kind of text, and nothing else does" do
-    entry = article("title" => "Acme", "line" => "Ask Acme at info@acme.com or https://acme.com/Acme", "link" => "https://acme.com",
+    entry = article("title" => "Acme", "slug" => "acme", "line" => "Ask Acme at info@acme.com, acme.com/acme or https://acme.com/Acme", "link" => "https://acme.com",
       "words" => "[Acme](/acme) <b class=\"acme\">Acme</b> {global.acme.acme}", "seo" => { "title" => "Acme", "canonical" => "/acme" }, "rows" => [ { "cell" => "acme" } ],
       "body" => [ paragraph(text("Acme")), { "type" => "set", "attrs" => { "id" => "a1", "enabled" => true, "values" => { "type" => "note", "note" => "By Acme" } } } ])
-    slug = entry.slug
     run_all("Acme", "Bolt")
     values = entry.reload.values
 
-    assert_equal "Ask Bolt at info@acme.com or https://acme.com/Acme", values["line"]
+    assert_equal "Ask Bolt at info@acme.com, acme.com/acme or https://acme.com/Acme", values["line"]
     assert_equal "[Bolt](/acme) <b class=\"acme\">Bolt</b> {global.acme.acme}", values["words"]
     assert_equal [ "Bolt", "https://acme.com", "Bolt", "/acme", "Bolt" ], [ values["title"], values["link"], values["seo"]["title"], values["seo"]["canonical"], values["rows"].sole["cell"] ]
     assert_equal [ "Bolt", "By Bolt" ], [ values["body"].first.dig("content", 0, "text"), values["body"].last.dig("attrs", "values", "note") ]
-    assert_equal slug, entry.slug
+    assert_equal "acme", entry.slug
   end
 
   test "words half in bold are found, and the rest of the sentence keeps its formatting" do

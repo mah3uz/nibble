@@ -76,7 +76,7 @@ function open(row: ListingRow) {
     </PageHeader>
 
     <CpListing v-if="listing" :listing="listing" @row-click="open" />
-    <CpPanel v-else-if="tree" title="Page order" bare>
+    <CpPanel v-else-if="tree" title="Order" bare>
       <EntryTree :nodes="tree" :collection="collection.handle" />
     </CpPanel>
 

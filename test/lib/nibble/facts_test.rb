@@ -83,6 +83,11 @@ class Nibble::FactsTest < ActiveSupport::TestCase
     assert_equal "<p>&lt;script&gt;x&lt;/script&gt;{global.company.hours}</p>", shown(entry)["body"]
   end
 
+  test "a slug never takes a setting, though it's a kind of text" do
+    assert_not Nibble::Field.new("slug", { "type" => "slug" }).takes_facts?
+    assert_predicate Nibble::Field.new("line", { "type" => "text" }), :takes_facts?
+  end
+
   test "an empty setting leaves nothing behind and isn't offered" do
     entry = article("line" => "Open {global.company.hours}")
     assert_equal "Open ", shown(entry)["line"]

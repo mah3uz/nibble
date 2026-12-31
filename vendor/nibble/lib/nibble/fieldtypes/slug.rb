@@ -15,6 +15,8 @@ module Nibble
       ]
 
       def rules = []
+      def takes_facts? = false
+      def edit_text(value, _pass) = value
       def ts_type = "string | null"
     end
   end

@@ -4,7 +4,7 @@ module Nibble
     class Pass
       AROUND = 60
       WORD = '[\p{L}\p{N}_]'.freeze
-      PROTECTED = %r!\{global\.[^}]*\}|\b(?:https?|nibble)://[^\s)>"']+|\]\([^)]*\)|^\[[^\]\n]+\]:[ \t]*\S+|</?[a-z][^>]*>|[\w.+-]+@[\w-]+\.[\w.-]+!i
+      PROTECTED = %r!\{global\.[^}]*\}|\b(?:https?|nibble)://[^\s)>"']+|\]\([^)]*\)|^\[[^\]\n]+\]:[ \t]*\S+|</?[a-z][^>]*>|[\w.+-]+@[\w-]+\.[\w.-]+|(?-i:\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b)(?:/[^\s)>\"']*)?!i
 
       attr_reader :found
 

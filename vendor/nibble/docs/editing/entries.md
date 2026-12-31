@@ -205,8 +205,8 @@ Each page is saved once, by its own rules. If you may publish it, a live page ch
 draft; otherwise, and where changes are reviewed, the change waits in a draft. A passage somebody edits after your search is
 left alone, and the result says so.
 
-It changes words in titles, text, blocks, search settings, shared blocks and site settings. It never changes links, email
-addresses, slugs or anything you may not edit. Menus aren't searched.
+It changes words in titles, text, blocks, search settings, shared blocks and site settings. It never changes links, web and
+email addresses, slugs or anything you may not edit. Menus aren't searched.
 
 **Undo all**, on the result, puts back what the run changed, except a field somebody has edited since. Your last runs are listed
 under **Find and replace**, and are kept for 90 days.

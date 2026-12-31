@@ -101,7 +101,7 @@ function replace() {
   <div>
     <PageHeader title="Find and replace" icon="replace" :breadcrumbs="[{ label: 'Find and replace' }]" />
 
-    <CpPanel title="Find">
+    <CpPanel>
       <form class="space-y-5 text-sm" @submit.prevent="find">
         <div class="grid gap-5 sm:grid-cols-2">
           <div class="space-y-2">
@@ -153,7 +153,7 @@ function replace() {
       />
       <template v-else>
         <div
-          class="sticky top-14 z-10 mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-background px-4 py-3 text-sm shadow-sm"
+          class="sticky top-14 z-10 mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-white px-4 py-3 text-sm shadow-sm dark:bg-gray-850"
         >
           <p role="status">
             <strong>{{ matchesLabel(found.total) }}</strong> in {{ pages(found.groups.length) }}
