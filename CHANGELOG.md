@@ -12,8 +12,9 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
-> **Write a block once, show it on many pages.** A call to action or a quote kept in the new library changes everywhere
-> it's used when you publish it there, and editors choose blocks by what they look like.
+> **Write it once, change it everywhere.** Keep a block in the new library and show it on many pages, put a phone number or a
+> price in text from one setting, and find and replace words across the site with undo. Editors can also import a
+> spreadsheet, edit one field on many entries at once and see what is broken before visitors do.
 
 Two database migrations add a table each, for shared blocks and for what find and replace has changed. They only add, so
 they can be rolled back, but shared blocks made since would go with them.
