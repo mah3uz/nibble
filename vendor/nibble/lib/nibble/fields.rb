@@ -7,13 +7,14 @@ module Nibble
 
     attr_reader :source, :parent_field, :parent_index
 
-    def initialize(items, schema: nil, source: nil, key: nil, parent_field: nil, parent_index: nil, fields: nil, stack: [], check_config: true)
+    def initialize(items, schema: nil, source: nil, key: nil, parent_field: nil, parent_index: nil, fields: nil, stack: [], check_config: true, stringified: false)
       @schema = schema
       @check_config = check_config
       @source = source
       @key = key
       @parent_field = parent_field
       @parent_index = parent_index
+      @stringified = stringified
       @fields = fields || resolve(Array(items), stack)
     end
 
@@ -59,7 +60,7 @@ module Nibble
 
     def resolve(items, stack)
       items.each_with_index.with_object({}) do |(item, index), fields|
-        item = item.to_h.deep_stringify_keys
+        item = item.to_h.deep_stringify_keys unless @stringified
         key = [ @key, index ].compact.join(".")
         created = if item.key?("import")
           imported(item, key, stack)
@@ -166,7 +167,7 @@ module Nibble
       type = config.fetch("type", "text")
       fail!("#{key}.field.type", "unknown fieldtype '#{type}'") if @check_config && !Fieldtypes.exists?(type)
 
-      field = Field.new(handle, config, prefix:, parent_field: @parent_field, parent_index: @parent_index, schema: @schema)
+      field = Field.new(handle, config.freeze, prefix:, parent_field: @parent_field, parent_index: @parent_index, schema: @schema, stringified: true)
       field.config_errors.each { |option, reason| fail!("#{key}.field.#{option}", reason) } if @check_config
       field
     end

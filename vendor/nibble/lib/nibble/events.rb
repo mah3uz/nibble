@@ -34,12 +34,30 @@ module Nibble
         end
       end
 
+      # Runs the block and delivers what it published here. A job queued beside it would fight it for the write lock, event by event.
+      def deliver
+        was = Thread.current[:nibble_dispatch_scheduled]
+        Thread.current[:nibble_dispatch_scheduled] = true
+        result = begin
+          yield
+        rescue StandardError
+          Jobs::DispatchEvents.perform_later
+          raise
+        ensure
+          Thread.current[:nibble_dispatch_scheduled] = was
+        end
+        dispatch_pending
+        result
+      end
+
       # An event that keeps failing stays pending, but doesn't hold back the ones behind it.
       def dispatch_pending(batch: 100)
         delivered = last = 0
         failure = nil
+        Progress.step("updating search, addresses and caches", Records::OutboxEvent.pending.count)
         until (ids = Records::OutboxEvent.pending.where(id: (last + 1)..).order(:id).limit(batch).pluck(:id)).empty?
           ids.each do |id|
+            Progress.tick
             delivered += 1 if dispatch(id)
           rescue StandardError => error
             failure ||= error

@@ -108,4 +108,19 @@ class Nibble::EventsTest < ActiveSupport::TestCase
   ensure
     Thread.current[:nibble_dispatch_scheduled] = nil
   end
+
+  test "a job that delivers its own events queues no second dispatcher to fight it for the write lock" do
+    assert_no_enqueued_jobs(only: Nibble::Jobs::DispatchEvents) do
+      assert_equal :done, Nibble::Events.deliver { ActiveRecord::Base.transaction { Nibble::Events.publish("record.saved", id: 1) }; :done }
+    end
+    assert_equal [ [ "record.saved", 1 ] ], @delivered.to_a
+    assert_enqueued_jobs(1, only: Nibble::Jobs::DispatchEvents) { ActiveRecord::Base.transaction { Nibble::Events.publish("record.saved", id: 2) } }
+  end
+
+  test "a job that fails part way still has what it committed delivered" do
+    assert_enqueued_jobs(1, only: Nibble::Jobs::DispatchEvents) do
+      assert_raises(RuntimeError) { Nibble::Events.deliver { Nibble::Events.publish("record.saved", id: 1); raise "stopped" } }
+    end
+    assert_equal 1, Nibble::Records::OutboxEvent.pending.count
+  end
 end

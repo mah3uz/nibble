@@ -66,8 +66,7 @@ module Nibble
         Dir.mktmpdir("nibble-import") do |dir|
           Nibble::Packages::Archive.extract(params.require(:package).tempfile, into: dir)
           importer = Nibble::Packages::Importer.new(dir, mode: params[:mode].presence || "create", notify: params[:webhooks] == "1")
-          report = confirm ? importer.call : importer.preview
-          Nibble::Events.dispatch_pending if confirm && report.ok?
+          report = confirm ? Nibble::Events.deliver { importer.call } : importer.preview
           flash[:import_report] = report_props(report, confirm:)
         end
         redirect_to content_cp_utilities_path

@@ -19,8 +19,7 @@ module Nibble
       @database.call
       dump_schema!
       warnings = verify!("before content migrations")
-      migrations = ContentMigrations.run
-      Events.dispatch_pending
+      migrations = Progress.to(@log) { Events.deliver { ContentMigrations.run } }
       warnings |= verify!("after content migrations")
       moved = Uris.settle!
       @log.call("addresses: #{moved} moved to match their routes") if moved.positive?

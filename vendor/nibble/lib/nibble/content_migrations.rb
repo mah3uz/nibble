@@ -16,7 +16,10 @@ module Nibble
       results = []
       ActiveRecord::Base.transaction do
         pending.each do |migration|
-          counts = migration.operations.map { |operation| Operations.apply(operation) }
+          counts = migration.operations.each_with_index.map do |operation, index|
+            Progress.step("#{migration.name}, #{index + 1} of #{migration.operations.size}, #{operation.keys.first}")
+            Operations.apply(operation)
+          end
           Records::ContentMigration.create!(name: migration.name, results: counts, ran_at: Time.current) unless dry_run
           results << Result.new(name: migration.name, counts:)
         end

@@ -44,10 +44,10 @@ module Nibble
 
     attr_reader :handle, :config, :prefix, :parent_field, :parent_index, :value
 
-    def initialize(handle, config, prefix: nil, parent_field: nil, parent_index: nil, value: nil, schema: nil)
+    def initialize(handle, config, prefix: nil, parent_field: nil, parent_index: nil, value: nil, schema: nil, stringified: false)
       @schema = schema
       @handle = handle.to_s
-      @config = config.to_h.deep_stringify_keys.freeze
+      @config = stringified ? config : config.to_h.deep_stringify_keys.freeze
       @prefix = prefix
       @parent_field = parent_field
       @parent_index = parent_index
@@ -55,7 +55,7 @@ module Nibble
     end
 
     def with(handle: @handle, config: @config, prefix: @prefix, parent_field: @parent_field, parent_index: @parent_index, value: @value)
-      self.class.new(handle, config, prefix:, parent_field:, parent_index:, value:, schema: @schema)
+      self.class.new(handle, config, prefix:, parent_field:, parent_index:, value:, schema: @schema, stringified: config.equal?(@config))
     end
 
     def schema = @schema || Nibble.schema

@@ -1,8 +1,8 @@
 module Nibble
   module Subscribers
     module Search
-      def self.call(_name, payload)
-        return if payload["draft"]
+      def self.call(name, payload)
+        return if payload["draft"] || (name == "record.created" && payload["type"] == "block")
         return index_users_of(payload["type"], payload["id"]) if %w[block global].include?(payload["type"])
         return unless %w[entry term].include?(payload["type"])
 

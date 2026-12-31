@@ -20,7 +20,7 @@ class NibbleContentCommand < Rails::Command::Base
   def import(dir)
     boot_application!
     importer = Nibble::Packages::Importer.new(dir, mode: options[:mode], notify: options[:webhooks] && !options[:dry_run])
-    report = options[:dry_run] ? importer.preview : importer.call
+    report = progress { options[:dry_run] ? importer.preview : Nibble::Events.deliver { importer.call } }
     report.errors.each { |error| puts "✗ #{error}" }
     abort "nothing imported: #{report.errors.size} problem(s)" unless report.ok?
     if options[:dry_run]
@@ -29,7 +29,6 @@ class NibbleContentCommand < Rails::Command::Base
       puts "dry run, nothing written: would create #{report.created.size}, update #{report.updated.size}, " \
         "and leave #{report.skipped.size} as they were"
     else
-      Nibble::Events.dispatch_pending
       puts "created #{report.created.size}, updated #{report.updated.size}, left #{report.skipped.size} as they were"
     end
   end
@@ -52,16 +51,18 @@ class NibbleContentCommand < Rails::Command::Base
   option :dry_run, type: :boolean, desc: "Print what would change, then roll everything back"
   def migrate
     boot_application!
-    results = Nibble::ContentMigrations.run(dry_run: options[:dry_run])
+    run = -> { Nibble::ContentMigrations.run(dry_run: options[:dry_run]) }
+    results = progress { options[:dry_run] ? run.call : Nibble::Events.deliver(&run) }
     results.each do |result|
       puts result.name
       result.counts.each { |label, count| puts "  #{label}: #{count}" }
     end
-    Nibble::Events.dispatch_pending unless options[:dry_run]
     puts results.empty? ? "no pending content migrations" : "#{options[:dry_run] ? 'dry run, nothing written' : 'ran'}: #{results.size} migration(s)"
   end
 
   private
+
+  def progress(&) = Nibble::Progress.to(->(line) { warn line }, &)
 
   def report(result)
     result.report.errors.each { |error| puts "✗ #{error}" }

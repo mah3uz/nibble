@@ -29,6 +29,7 @@ module Nibble
       def self.words(kind) = Fields.new(kind.config["fields"], schema: Nibble.schema, source: kind.path).all.select { |_, field| %w[text textarea].include?(field.type) }
 
       def read(record)
+        Progress.tick
         [ record.data, record.draft&.data ].compact.each do |values|
           each_copy(record, values) do |row, group|
             group.row ||= row

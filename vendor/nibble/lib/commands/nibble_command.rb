@@ -255,10 +255,9 @@ class NibbleCommand < Rails::Command::Base
     say ""
     return say_status(:keep, "no content imported — the site starts empty", :yellow) unless wanted
 
-    report = Nibble::Packages::Importer.new(package.to_s, mode: "create").call
+    report = Nibble::Events.deliver { Nibble::Packages::Importer.new(package.to_s, mode: "create").call }
     return report.errors.each { |error| say "  #{error}", :red } unless report.ok?
 
-    Nibble::Events.dispatch_pending
     say_status :create, "#{report.created.size} items of starter content", :green
   end
 
@@ -309,8 +308,7 @@ class NibbleCommand < Rails::Command::Base
 
     print "seeding #{missing} posts"
     images = bench_images
-    Nibble::DemoContent.new(images:).seed(missing)
-    Nibble::Events.dispatch_pending
+    Nibble::Events.deliver { Nibble::DemoContent.new(images:).seed(missing) }
     puts
   end
 

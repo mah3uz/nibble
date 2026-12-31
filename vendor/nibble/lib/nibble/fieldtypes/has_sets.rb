@@ -20,7 +20,7 @@ module Nibble
 
       # Accepts grouped sets ({ group => { sets: { handle => set } } }) and the flat form ({ handle => set }).
       def sets_config
-        sets = config("sets").to_h.deep_stringify_keys
+        sets = config("sets").to_h
         return {} if sets.empty?
 
         grouped = sets.values.first.is_a?(Hash) && sets.values.first.key?("sets")
@@ -53,7 +53,7 @@ module Nibble
       def set_fields(set_handle, index = -1)
         definitions = sets_config.dig(set_handle.to_s, "fields")
         Fields.new(definitions, schema: field&.schema, source: "#{field&.handle} set #{set_handle}", key: "sets.#{set_handle}.fields",
-          parent_field: field, parent_index: index)
+          parent_field: field, parent_index: index, stringified: true)
       end
 
       # A shared row's content is kept in the library, so the row itself holds only the fields its set leaves to the page.

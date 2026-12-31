@@ -181,7 +181,7 @@ module Nibble
         @redirects = @reader.redirects
         @assets = @reader.assets
         @references = References.new(@documents, asset_files: packaged_assets.map { |row| row["path"] })
-        errors = @reader.errors + @documents.flat_map { |doc| document_errors(doc) } + redirect_errors + asset_errors
+        errors = @reader.errors + each_document("checking files", @documents).flat_map { |doc| document_errors(doc) } + redirect_errors + asset_errors
         Report.new(errors:, created: [], updated: [], skipped: [])
       end
 
@@ -206,7 +206,7 @@ module Nibble
         ActiveRecord::Base.transaction do
           records = []
           existing = []
-          entries_and_terms.each do |doc|
+          each_document("adding content", entries_and_terms).each do |doc|
             if (record = @references.existing(record_type(doc), doc.locale, doc.key))
               @references.record!(doc, record)
               existing << [ doc, record ]
@@ -215,9 +215,9 @@ module Nibble
               created << doc.file
             end
           end
-          records.each { |doc, record| fill_references(doc, record) }
-          records.each { |doc, record| publish(doc, record) if published?(doc) }
-          existing.each { |doc, record| (@update && update(doc, record) ? updated : skipped) << doc.file }
+          each_document("linking content", records).each { |doc, record| fill_references(doc, record) }
+          each_document("publishing", records).each { |doc, record| publish(doc, record) if published?(doc) }
+          each_document("updating content", existing).each { |doc, record| (@update && update(doc, record) ? updated : skipped) << doc.file }
           @documents.select { |doc| doc.kind == "globals" }.each { |doc| tally(save_global(doc), doc.file, created, updated, skipped) }
           @documents.select { |doc| doc.kind == "navigation" }.each { |doc| tally(save_navigation(doc), doc.file, created, updated, skipped) }
           @redirects.each { |row| tally(save_redirect(row), "redirects.yml: #{row['from']}", created, updated, skipped) }
@@ -227,6 +227,11 @@ module Nibble
       end
 
       private
+
+      def each_document(label, list)
+        Progress.step(label, list.size)
+        Enumerator.new { |items| list.each { |item| Progress.tick; items << item } }
+      end
 
       def record_type(doc) = RECORD_TYPES.fetch(doc.kind)
       def published?(doc) = %w[collections library].include?(doc.kind) && doc.status == "published"
@@ -457,7 +462,7 @@ module Nibble
       end
 
       def upload_assets(created)
-        packaged_assets.each do |row|
+        each_document("uploading files", packaged_assets).each do |row|
           next if @references.existing("asset", nil, row["path"])
 
           created << "assets/#{row['path']}"

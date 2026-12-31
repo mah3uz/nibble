@@ -454,6 +454,7 @@ module Nibble
 
       def change_records(records, message)
         records.find_each.count do |record|
+          Progress.tick
           data = yield(record.data.to_h.deep_dup, record)
           draft_data = record.draft && yield(record.draft.data.to_h.deep_dup, record)
           changed = data && data != record.data
