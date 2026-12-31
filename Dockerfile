@@ -9,7 +9,7 @@
 # (public/vite-ssr/ssr.js, bundled with its dependencies) inside the same container.
 
 # Keep in step with mise.toml
-ARG RUBY_VERSION=4.0.6
+ARG RUBY_VERSION=4.0.10
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here

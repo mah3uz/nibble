@@ -138,6 +138,14 @@ they can be rolled back, but shared blocks made since would go with them.
 - **The Parent box shows the parent's title** when a page is opened, instead of saying it was deleted.
 - A read-only field inside a block in rich text is now kept on save, as one in a page block or grid already was.
 
+### Security
+
+- **Ruby 4.0.10.** Ruby 4.0.0 to 4.0.9 have memory flaws in changing a text's case and in regular expressions that can let an
+  attacker run code ([Ruby's advisory](https://www.ruby-lang.org/en/news/2026/11/18/multiple-vulnerabilities-in-regexp-and-string/)).
+  New sites start on 4.0.10. **Upgrade:** this release needs Ruby 4.0.10 or newer, so before upgrading, put `ruby-4.0.10` in
+  `.ruby-version` and `RUBY_VERSION=4.0.10` in `Dockerfile`, install it (`mise install ruby@4.0.10`), run
+  `bundle install`, and deploy. Do that even if you upgrade Nibble later.
+
 ## 0.25.0 — 2026-10-30 23:27 +0600
 
 > **One way to bring content in, wherever a page needs it.** The queries a view's sidecar runs now work for layouts,
