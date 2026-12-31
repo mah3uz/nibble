@@ -8,6 +8,7 @@ import NavTree from '@/components/cp/navigation/NavTree.vue'
 import { errorsByItem, itemAt, move, pathOf } from '@/components/cp/navigation/tree'
 import type { NavAsset, NavEntry, NavItemErrors, NavMenu, NavTreeItem } from '@/components/cp/navigation/types'
 import PageHeader from '@/components/cp/page/PageHeader.vue'
+import RevisionHistory from '@/components/cp/revisions/RevisionHistory.vue'
 import { Button } from '@/components/ui/button'
 import { skipNextGuard, useDirtyGuard } from '@/lib/dirty-guard'
 import { registerCoreFieldtypes } from '@nibble-cp/fieldtypes/core'
@@ -18,6 +19,7 @@ const props = defineProps<{
   records: NavEntry[]
   query_records?: NavEntry[]
   assets?: NavAsset[]
+  versions?: string | null
   source?: { folder: string; links: { title: string; url: string; depth: number }[] } | null
 }>()
 
@@ -26,6 +28,7 @@ registerCoreFieldtypes()
 const page = usePage<{ errors: Record<string, string> }>()
 const items = ref<NavTreeItem[]>(props.tree)
 const processing = ref(false)
+const historyOpen = ref(false)
 const baseline = ref(JSON.stringify(props.tree))
 const assets = ref<Record<string, NavAsset>>(Object.fromEntries((props.assets ?? []).map((a) => [a.id, a])))
 const itemErrors = ref<Record<string, NavItemErrors>>({})
@@ -115,7 +118,11 @@ function save() {
       icon="navigation"
       :breadcrumbs="[{ label: 'Navigation', url: '/cp/navigation' }, { label: menu.title }]"
     >
-      <template v-if="!source" #actions><Button :disabled="processing" @click="save">Save</Button></template>
+      <template v-if="!source" #actions>
+        <Button v-if="versions" variant="ghost" size="sm" @click="historyOpen = true">History</Button>
+        <RevisionHistory v-if="versions" v-model:open="historyOpen" :url="versions" />
+        <Button :disabled="processing" @click="save">Save</Button>
+      </template>
     </PageHeader>
     <template v-if="source">
       <p

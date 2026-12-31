@@ -73,6 +73,9 @@ since would go with it.
 - **Taking pages down says what will break.** Unpublishing, and trashing or unpublishing several at once, now name the
   pages and menus that use them first, as trashing one did. You can send visitors to another page in the same step;
   that redirect goes away when the page is published again. An unpublish date says how many places use the entry.
+- **Site settings and menus have a history.** **History** on a settings group or a menu lists every save, with who
+  made it and what changed, and **Restore** puts an earlier one back. Versions saved before this release are there
+  too. Passwords and keys are never shown.
 
 ### What's fixed
 

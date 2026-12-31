@@ -130,6 +130,10 @@ Rails.application.routes.draw do
     resources :globals, only: %i[index edit update], param: :handle
     post "globals/:handle", to: "globals#update"
     resources :navigation, only: %i[index edit update], param: :handle, controller: "navigation"
+    scope ":kind/:handle/:locale/revisions", constraints: { kind: /globals|navigation/ }, controller: "settings_revisions" do
+      get "/", action: :index, as: :settings_revisions
+      post ":id/restore", action: :restore, as: :restore_settings_revision
+    end
     get "set-previews/*path", to: "set_previews#show", format: false
     resources :library, only: %i[index new create edit update], controller: "library" do
       collection do

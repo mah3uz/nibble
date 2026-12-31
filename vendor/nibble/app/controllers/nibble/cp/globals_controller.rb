@@ -32,7 +32,8 @@ module Nibble
           draft: nil,
           can: { edit: true, publish: false, delete: false, review: false },
           urls: { update: edit_cp_global_path(item.handle).sub("/edit", ""), publish: nil, unpublish: nil, submit: nil,
-                  approve: nil, reject: nil, discard: nil, trash: nil, preview: nil, versions: nil,
+                  approve: nil, reject: nil, discard: nil, trash: nil, preview: nil,
+                  versions: (cp_settings_revisions_path(kind: "globals", handle: item.handle, locale: record.locale) if record.persisted?),
                   listing: cp_globals_path, create_another: nil }
         }
       end

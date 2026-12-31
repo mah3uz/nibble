@@ -43,7 +43,11 @@ To add a social link, choose **Add link**, then fill in its label and address.
 
 Pages you have not touched pick up the new setting too: change the tagline and every page that shows it changes.
 
-If you save something by mistake, open the group and change it back.
+### 3.1 Put an earlier version back
+
+**History**, at the top of a group, lists every save: when, who, and what each field was before and after. Find the one you
+want and choose **Restore**. The site changes at once, and what you replaced stays in the history, so you can go back.
+Passwords and keys are never shown there; you only see that one was set.
 
 ## 4. Screens that ask for your password
 

@@ -18,6 +18,7 @@ module Nibble
         menu_schema = tree.menu
         render inertia: "cp/navigation/Edit", props: {
           menu: menu(item, tree.locale).merge(item_fields: menu_schema.item_fields.to_publish_a, kinds: kinds(menu_schema), queries: queries(menu_schema)),
+          versions: (cp_settings_revisions_path(kind: "navigation", handle: item.handle, locale: tree.locale) if tree.persisted?),
           tree: to_tree_items(tree.tree.to_a, menu_schema),
           records: linkable(item),
           query_records: query_records(menu_schema),

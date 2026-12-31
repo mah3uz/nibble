@@ -12,7 +12,15 @@ const props = defineProps<{ open: boolean; url: string }>()
 const emit = defineEmits<{ 'update:open': [boolean] }>()
 
 type Payload = {
-  record: { id: number; type: 'post' | 'page'; title: string; path: string; lock_version: number; live: boolean }
+  record: {
+    id: number
+    type: string
+    title: string
+    path: string | null
+    lock_version: number
+    live: boolean
+    at_once?: boolean
+  }
   versions: Version[]
   pagination: { page: number; per_page: number; total: number; pages: number }
 }
@@ -64,7 +72,11 @@ async function restore(version: Version) {
 
   const ok = await confirmRestore({
     title: `Restore the revision from ${new Date(version.created_at).toLocaleString(formatLocale(), { dateStyle: 'medium', timeStyle: 'short' })}?`,
-    description: record.live ? 'It becomes a draft. Publish it to make it live.' : 'It is saved as a new revision.',
+    description: record.at_once
+      ? 'The site changes as soon as you restore it. What is there now stays in the history.'
+      : record.live
+        ? 'It becomes a draft. Publish it to make it live.'
+        : 'It is saved as a new revision.',
     confirmText: 'Restore',
   })
   if (ok) router.post(`${props.url}/${version.id}/restore`, { lock_version: record.lock_version })
@@ -86,7 +98,7 @@ async function restore(version: Version) {
             v-for="version in group.versions"
             :key="version.id"
             :version="version"
-            :preview-url="`${url}/${version.id}/preview`"
+            :preview-url="payload?.record.at_once ? null : `${url}/${version.id}/preview`"
             @restore="restore(version)"
           />
         </div>

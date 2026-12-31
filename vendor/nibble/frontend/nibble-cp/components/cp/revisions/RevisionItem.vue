@@ -17,7 +17,7 @@ export type Version = {
   changes: Record<string, { label: string; from: string; to: string }>
 }
 
-const props = defineProps<{ version: Version; previewUrl: string }>()
+const props = defineProps<{ version: Version; previewUrl: string | null }>()
 const emit = defineEmits<{ restore: [] }>()
 
 const when = (iso: string) => new Date(iso).toLocaleTimeString(formatLocale(), { hour: 'numeric', minute: '2-digit' })
@@ -54,7 +54,7 @@ const expanded = ref(false)
         >
       </button>
       <div class="flex shrink-0 items-center gap-1">
-        <Button as-child type="button" variant="ghost" size="icon-sm" title="Preview this revision">
+        <Button v-if="previewUrl" as-child type="button" variant="ghost" size="icon-sm" title="Preview this revision">
           <a :href="previewUrl" target="_blank" rel="noopener"><ExternalLink /></a>
         </Button>
         <Button v-if="version.restorable" type="button" variant="outline" size="sm" @click="emit('restore')"
