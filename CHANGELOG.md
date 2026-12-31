@@ -12,6 +12,8 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+## 0.26.0 — 2026-12-31 22:31 +0600
+
 > **Write it once, change it everywhere.** Keep a block in the new library and show it on many pages, put a phone number or a
 > price in text from one setting, and find and replace words across the site with undo. Editors can also import a
 > spreadsheet, edit one field on many entries at once and see what is broken before visitors do.
