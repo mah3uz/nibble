@@ -349,4 +349,14 @@ class Nibble::Cp::EntriesControllerTest < ActionDispatch::IntegrationTest
     post "/cp/collections/articles/entries/#{target.id}/trash", params: { entry: { force: true } }, as: :json
     assert target.reload.trashed?
   end
+
+  test "the editor knows the title of the parent a page already has" do
+    parent = create_entry("docs", { "title" => "Guides" })
+    child = create_entry("docs", { "title" => "Install", "parent_id" => parent.id })
+
+    get "#{entries_path('docs')}/#{child.id}/edit"
+
+    assert_equal [ parent.id.to_s ], props["values"]["parent"]
+    assert_equal [ [ parent.id.to_s, "Guides" ] ], props["field_meta"]["parent"]["data"].map { |item| [ item["id"].to_s, item["title"] ] }
+  end
 end

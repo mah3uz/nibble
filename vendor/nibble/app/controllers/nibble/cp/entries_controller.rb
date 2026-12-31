@@ -159,13 +159,14 @@ module Nibble
         blueprint = entry.blueprint_definition
         source = entry.draft&.data || entry.snapshot
         fields = form_fields(entry.blueprint_fields, entry, source)
+        sidebar = sidebar_fields(entry).add_values(sidebar_values(entry))
         {
           title: entry.title.presence || (entry.persisted? ? "Untitled" : "New #{@collection['title'].to_s.singularize.downcase}"),
           breadcrumbs: [ { label: @collection["title"], url: cp_collection_root_path(@collection.handle) } ],
           resource_key: "entry",
-          blueprint: with_sidebar(blueprint.to_publish_h, entry),
+          blueprint: with_sidebar(blueprint.to_publish_h, sidebar),
           values: fields.pre_process.values.merge(sidebar_values(entry)).merge("lock_version" => entry.lock_version),
-          field_meta: fields.meta,
+          field_meta: sidebar.meta.merge(fields.meta),
           meta: meta_props(entry),
           draft: draft_props(entry),
           source: nil,
@@ -219,9 +220,9 @@ module Nibble
         end
       end
 
-      def with_sidebar(publish_hash, entry)
+      def with_sidebar(publish_hash, sidebar)
         section = { "display" => nil, "instructions" => nil, "collapsible" => false, "collapsed" => false,
-                    "fields" => sidebar_fields(entry).to_publish_a }
+                    "fields" => sidebar.to_publish_a }
         tabs = publish_hash["tabs"]
         return publish_hash.merge("tabs" => tabs + [ { "handle" => "sidebar", "display" => "Details", "sections" => [ section ] } ]) if tabs.none? { |tab| tab["handle"] == "sidebar" }
 
