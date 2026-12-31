@@ -44,7 +44,7 @@ class Nibble::Cp::EntriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     listing = props["listing"]
 
-    assert_equal %w[title status published_at], listing["columns"].select { |column| column["visible"] }.map { |column| column["handle"] }
+    assert_equal %w[title status published_at unpublish_at], listing["columns"].select { |column| column["visible"] }.map { |column| column["handle"] }
     assert_includes listing["columns"].map { |column| column["handle"] }, "tags", "hidden listable fields stay available in the column picker"
     assert_includes listing["filters"].map { |filter| filter["handle"] }, "status"
     assert_includes listing["rows"].map { |row| row["title"] }, "Kept draft"
@@ -90,7 +90,7 @@ class Nibble::Cp::EntriesControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "text/csv", response.media_type
     rows = CSV.parse(response.body)
-    assert_equal %w[Title Status Date], rows.first
+    assert_equal %w[Title Status Starts Ends], rows.first
     assert_equal [ "Kept draft" ], rows.drop(1).map(&:first), "exporting rows the filter excluded would mislead"
   end
 

@@ -44,8 +44,13 @@ export function humanizedDate(iso: string): string {
   return `${MONTHS[month - 1]} ${ordinal(day)}, ${year}`
 }
 
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+export function formatDateTime(iso: string, timeZone?: string): string {
+  return new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone })
+}
+
+export function otherZoneTime(iso: string, shown: string, other: string): string | null {
+  const time = formatDateTime(iso, other)
+  return time === formatDateTime(iso, shown) ? null : time
 }
 
 // Upper-case the first character only

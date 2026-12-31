@@ -20,6 +20,14 @@ module Nibble
 
     def allowed? = Rails.env.development? && Rails.application.config.enable_reloading
 
+    # No scheduler runs beside bin/dev, so entries come due as pages are asked for.
+    def publish_due(now: Time.current)
+      return if @publishing_checked_at && now < @publishing_checked_at + 1.minute
+
+      @publishing_checked_at = now
+      Jobs::RunSchedule.publish_due(now:)
+    end
+
     def call(name, input, guarded: true)
       raise Refused, "the developer tools run only in development, with code reloading on" if guarded && !allowed?
 

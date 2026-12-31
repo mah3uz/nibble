@@ -65,6 +65,8 @@ module Nibble
       def revisions_keep = collection_item.data.dig("revisions", "keep") || DEFAULT_REVISIONS_KEEP
 
       def live? = status == "published" && deleted_at.nil?
+      def ended? = expires? && %w[published unpublished].include?(status) && unpublish_at.present? && unpublish_at <= Time.current
+      def shown_status = ended? ? "ended" : status
       def depth = parent ? parent.depth + 1 : 1
       def home? = structured? && parent_id.nil? && slug == "home" && collection_item["structure"]["root"] == true
 

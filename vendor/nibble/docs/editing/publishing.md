@@ -58,7 +58,12 @@ desk when it happens.
 Tidewater announces features at 9am on Tuesdays. You write the post the week before, set the date, and schedule
 it.
 
-Collections that allow it also have an **unpublish date** — for an offer or an event that ends.
+Collections that allow it also have an **unpublish date** — for an offer or an event that ends. Their list shows when
+each entry **Starts** and **Ends**, and one whose end has passed reads **Ended**.
+
+Times are on your own clock, and the field names it, as in "Europe/London time". When the site runs on another clock, its
+time is shown beside yours. An unpublish date picked from the calendar means the start of that day, so set the time too if
+the entry should stay up through it.
 
 > [!NOTE]
 > A scheduled entry shows as **Scheduled** in the listing and on the dashboard. **Publish now** on a scheduled entry

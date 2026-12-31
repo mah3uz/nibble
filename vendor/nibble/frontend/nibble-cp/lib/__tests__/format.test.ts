@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { formatDateTime, formatLocale, formatNumber, setFormatLocale, timeAgo } from '../format'
+import { formatDateTime, formatLocale, formatNumber, otherZoneTime, setFormatLocale, timeAgo } from '../format'
 
 afterEach(() => setFormatLocale('en'))
 
@@ -29,5 +29,13 @@ describe('format locale', () => {
     expect(formatLocale()).toBe('en')
     setFormatLocale('not a locale!')
     expect(formatLocale()).toBe('en')
+  })
+})
+
+describe('a time on two clocks', () => {
+  it('gives the other clock only when it reads differently at that moment', () => {
+    expect(otherZoneTime('2026-07-01T00:00:00Z', 'Europe/London', 'Australia/Sydney')).toContain('10:00')
+    expect(otherZoneTime('2026-01-01T00:00:00Z', 'Europe/London', 'UTC')).toBeNull()
+    expect(otherZoneTime('2026-07-01T00:00:00Z', 'Europe/London', 'UTC')).toContain('12:00')
   })
 })

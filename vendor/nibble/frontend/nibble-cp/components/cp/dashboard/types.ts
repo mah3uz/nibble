@@ -1,7 +1,7 @@
 export type WidgetLayoutItem = { type: string; width: 33 | 50 | 66 | 100; height?: string | null }
 export type AvailableWidget = { type: string; label: string }
 
-export type EntryStatus = 'draft' | 'in_review' | 'approved' | 'scheduled' | 'published' | 'unpublished'
+export type EntryStatus = 'draft' | 'in_review' | 'approved' | 'scheduled' | 'published' | 'unpublished' | 'ended'
 
 export type RecentItem = {
   id: number

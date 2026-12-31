@@ -76,7 +76,7 @@ module Nibble
       def build_nodes(by_parent, parent_id, collection)
         by_parent.fetch(parent_id, []).map do |entry|
           {
-            id: entry.id, title: entry.title, status: entry.status, uri: entry.uri, parent_id: entry.parent_id,
+            id: entry.id, title: entry.title, status: entry.shown_status, uri: entry.uri, parent_id: entry.parent_id,
             edit_url: "/cp/collections/#{collection.handle}/entries/#{entry.id}/edit",
             children: build_nodes(by_parent, entry.id, collection)
           }
@@ -100,7 +100,7 @@ module Nibble
           today: Date.current.iso8601,
           days: entries.group_by { |entry| entry.published_at.in_time_zone.to_date.iso8601 }.transform_values do |list|
             list.map do |entry|
-              { id: entry.id, title: entry.title, status: entry.status,
+              { id: entry.id, title: entry.title, status: entry.shown_status,
                 hour: entry.published_at.in_time_zone.hour,
                 time: entry.published_at.in_time_zone.strftime("%-l:%M%P"),
                 edit_url: "/cp/collections/#{collection.handle}/entries/#{entry.id}/edit" }

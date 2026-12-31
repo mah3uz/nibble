@@ -32,11 +32,18 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
   lists have a sortable **Used by** column, off until you turn it on. An asset's count no longer includes trashed pages
   or counts one page twice.
 - **`placeholder`** on entries and terms fields sets what the picker says; without it, it says "Choose…".
+- **See what is running and what has ended.** A collection with `expires: true` lists when each entry **Starts** and
+  **Ends**, both sortable, and an entry past its end reads **Ended** straight away, with a filter for it. In development,
+  scheduled entries now go live and expired ones come down as you load pages, with no job runner.
+- **Date and time fields name their time zone**, and show the site's time too when it differs from yours.
 - **`record.deleted`** is sent to webhooks and event subscribers when something is deleted for good, and recorded in the
   audit log. A webhook listening to `record.*` receives it too.
 
 ### What's fixed
 
+- **`not` in a query keeps records whose value is blank.** `not: { unpublish_at: { lte: $now } }` also dropped every
+  entry with no end date. **Upgrade:** a view that relied on `not` to drop blank values too needs
+  `where: { <column>: { null: false } }` beside it.
 - **A live entry can't be deleted through the trash.** A request to delete for good that named a record not in the trash
   deleted it; now it answers 404.
 - **Deleting for good works on an entry with translations or trashed pages under it.** It failed with an error; now it

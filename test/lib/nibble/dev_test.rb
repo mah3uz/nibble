@@ -73,6 +73,25 @@ class Nibble::DevTest < ActiveSupport::TestCase
   end
 end
 
+class Nibble::DevPublishingTest < ActiveSupport::TestCase
+  include NibbleStarterHelper
+
+  test "scheduled entries go live in development as pages load, checked at most once a minute" do
+    seed_starter_site
+    now = 1.day.from_now
+    due, later = @posts.first(2)
+    due.update_columns(status: "scheduled", published_at: now - 1.minute)
+    later.update_columns(status: "scheduled", published_at: now + 30.seconds)
+    statuses = -> { [ due, later ].map { |post| post.reload.status } }
+
+    travel_to(now) { Nibble::Dev.publish_due }
+    travel_to(now + 40.seconds) { Nibble::Dev.publish_due }
+    assert_equal %w[published scheduled], statuses.call
+    travel_to(now + 61.seconds) { Nibble::Dev.publish_due }
+    assert_equal %w[published published], statuses.call
+  end
+end
+
 class Nibble::DevWhereIsTest < ActiveSupport::TestCase
   def tool(name, input = {}) = Nibble::Dev.call(name, input, guarded: false)
 

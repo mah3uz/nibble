@@ -89,7 +89,8 @@ module Nibble
         end
         tail = if entries?
           [ { "handle" => "status", "label" => "Status", "sortable" => false, "visible" => true, "type" => "status" },
-            { "handle" => "published_at", "label" => "Date", "sortable" => true, "visible" => item["dated"] == true, "type" => "date" },
+            { "handle" => "published_at", "label" => expires? ? "Starts" : "Date", "sortable" => true, "visible" => item["dated"] == true, "type" => "date" },
+            *([ { "handle" => "unpublish_at", "label" => "Ends", "sortable" => true, "visible" => true, "type" => "date" } ] if expires?),
             *used_by_column,
             { "handle" => "updated_at", "label" => "Updated", "sortable" => true, "visible" => false, "type" => "date" } ]
         else
@@ -100,6 +101,18 @@ module Nibble
 
         all.each_with_index.sort_by { |column, index| [ saved.index(column["handle"]) || saved.size, index ] }
            .map { |column, _| column.merge("visible" => saved.include?(column["handle"])) }
+      end
+
+      def expires? = entries? && !files? && item["expires"] == true
+
+      def with_status(scope)
+        return scope if params[:status].blank?
+
+        ended = Records::Entry.where(status: %w[published unpublished], unpublish_at: ..Time.current)
+        return scope.where(id: ended.select(:id)) if expires? && params[:status] == "ended"
+
+        scope = scope.where(status: params[:status])
+        expires? ? scope.where.not(id: ended.select(:id)) : scope
       end
 
       def used_by_column
@@ -119,7 +132,7 @@ module Nibble
         list = []
         if entries? && !files?
           list << { "handle" => "status", "label" => "Status", "type" => "select", "value" => params[:status],
-                    "options" => Records::Entry::STATUSES.map { |status| { "value" => status, "label" => status.humanize } } }
+                    "options" => [ *Records::Entry::STATUSES, *("ended" if expires?) ].map { |status| { "value" => status, "label" => status.humanize } } }
         end
         if schema.blueprints_for(item).size > 1
           list << { "handle" => "blueprint", "label" => "Type", "type" => "select", "value" => params[:blueprint],
@@ -248,7 +261,7 @@ module Nibble
 
       def relation
         scope = model.kept.where(scope_column => item.handle)
-        scope = scope.where(status: params[:status]) if entries? && params[:status].present?
+        scope = with_status(scope) if entries?
         scope = scope.where(blueprint: params[:blueprint]) if params[:blueprint].present?
         scope = scope.where(locale: params[:locale]) if params[:locale].present?
         scope = scope.where(model.arel_table[:title].lower.matches("%#{model.sanitize_sql_like(params[:q].to_s.downcase)}%")) if params[:q].present?
@@ -366,8 +379,9 @@ module Nibble
         case handle
         when "title" then record.title.to_s.presence || "Untitled"
         when "used_by" then (@usage ||= Usage.counts(model.record_type, relation.unscope(:order).select(:id))).fetch(record.id, 0)
-        when "status" then record.respond_to?(:status) ? record.status : nil
+        when "status" then record.try(:shown_status) || record.try(:status)
         when "published_at" then record.try(:published_at)&.utc&.iso8601
+        when "unpublish_at" then record.unpublish_at&.utc&.iso8601
         when "updated_at" then record.updated_at&.utc&.iso8601
         else
           field = fields.get(handle) or return nil

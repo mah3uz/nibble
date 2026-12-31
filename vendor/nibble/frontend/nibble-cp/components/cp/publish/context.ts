@@ -5,6 +5,7 @@ export type RecordStatus = 'draft' | 'in_review' | 'approved' | 'scheduled' | 'p
 export type EditMeta = {
   id: number | null
   status: RecordStatus
+  ended?: boolean
   live: boolean
   lock_version: number
   permalink: string | null

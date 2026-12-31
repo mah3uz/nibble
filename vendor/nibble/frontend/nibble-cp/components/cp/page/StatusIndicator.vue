@@ -4,7 +4,7 @@ import { computed } from 'vue'
 // Vue casts an omitted boolean prop to false; `live` must stay undefined when the caller doesn't know it.
 const props = withDefaults(
   defineProps<{
-    status: 'draft' | 'in_review' | 'approved' | 'scheduled' | 'published' | 'unpublished'
+    status: 'draft' | 'in_review' | 'approved' | 'scheduled' | 'published' | 'unpublished' | 'ended'
     live?: boolean
     hasChanges?: boolean
   }>(),
@@ -18,6 +18,7 @@ const DOT = {
   scheduled: 'bg-amber-500',
   published: 'bg-green-500',
   unpublished: 'bg-muted-foreground/40',
+  ended: 'bg-muted-foreground/40',
 }
 
 const LABEL = {
@@ -27,6 +28,7 @@ const LABEL = {
   scheduled: 'Scheduled',
   published: 'Published',
   unpublished: 'Unpublished',
+  ended: 'Ended',
 }
 
 const label = computed(() => {

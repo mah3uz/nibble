@@ -125,7 +125,7 @@ async function duplicate() {
       <PageHeader :title="title" :icon="icon" :breadcrumbs="breadcrumbs">
         <template #meta>
           <StatusIndicator
-            :status="currentMeta.workflow_status ?? currentMeta.status"
+            :status="currentMeta.workflow_status ?? (currentMeta.ended ? 'ended' : currentMeta.status)"
             :live="currentMeta.live"
             :has-changes="!!currentDraft || form.isDirty"
           />

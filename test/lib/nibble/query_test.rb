@@ -41,6 +41,14 @@ class Nibble::QueryTest < ActiveSupport::TestCase
       "02:15 and 02:30 before the change, 02:45 stored earlier, then 02:10 after the clocks go back"
   end
 
+  test "not leaves out only what matches, so an entry with no end date isn't taken for one that has ended" do
+    @posts[0].update_columns(unpublish_at: 1.day.ago)
+    @posts[1].update_columns(unpublish_at: 1.day.from_now)
+
+    kept = titles({ from: "entries:posts", not: { unpublish_at: { lte: "$now" } } })
+    assert_equal @posts.map(&:title).sort - [ @posts[0].title ], kept.sort
+  end
+
   test "variables read from the current entry, term and declared params" do
     grids = @posts[1]
     spec = { from: "entries:posts", where: { topics: "$entry.topics" }, not: { id: "$entry.id" }, sort: "title:asc" }

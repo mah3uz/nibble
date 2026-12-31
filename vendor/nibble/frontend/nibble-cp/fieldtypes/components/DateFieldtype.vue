@@ -2,9 +2,11 @@
 import { parseDate, parseDateTime, type DateValue } from '@internationalized/date'
 import { CalendarIcon, X } from '@lucide/vue'
 import { DateFieldInput, DateFieldRoot } from 'reka-ui'
+import { useMounted } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { fromIso, toIsoWithOffset } from '../../lib/datetime'
-import { formatLocale } from '../../lib/format'
+import { useCp } from '../../lib/cp'
+import { formatLocale, otherZoneTime } from '../../lib/format'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -36,6 +38,14 @@ const fieldValue = computed(() => {
     : parseDate(parts.value.dateIso)
 })
 const calendarValue = computed(() => (parts.value.dateIso ? parseDate(parts.value.dateIso) : undefined))
+const mounted = useMounted()
+const siteZone = useCp().value?.time_zone
+const zoneNamed = computed(() => mounted.value && timeEnabled.value && !zoned.value)
+const siteTime = computed(() =>
+  zoneNamed.value && siteZone && raw.value && parts.value.dateIso
+    ? otherZoneTime(raw.value, timezone.value, siteZone)
+    : null,
+)
 const pad = (n: number) => String(n).padStart(2, '0')
 
 function emitDate(dateIso: string, time = parts.value.time) {
@@ -109,4 +119,9 @@ function onFieldChange(next: DateValue | undefined) {
       />
     </PopoverContent>
   </Popover>
+  <p v-if="zoneNamed" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+    {{ timezone.replaceAll('_', ' ') }} time<template v-if="siteTime"
+      >. On the site’s clock: {{ siteTime }} ({{ siteZone!.replaceAll('_', ' ') }})</template
+    >
+  </p>
 </template>

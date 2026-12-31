@@ -127,7 +127,7 @@ blueprint can set its own `template`, and so can an entry, so an unusual page do
 | Key | What it does |
 |---|---|
 | `dated: true` | entries carry a publish date, and can be scheduled for the future |
-| `expires: true` | entries can also carry an unpublish date |
+| `expires: true` | entries can also carry an unpublish date; the list shows when each **Starts** and **Ends**, and one past its end reads **Ended** |
 | `sort` | the default order, as `field:asc` or `field:desc` — `published_at:desc`, `title:asc`, `position:asc` |
 
 Tidewater's blog is dated and newest first. Its pages are ordered by `position`, which is what dragging them in the

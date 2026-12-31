@@ -95,7 +95,7 @@ module Nibble
         def item(entry, extra = {})
           {
             "id" => entry.id, "type" => "entry", "title" => entry.title.to_s.presence || "Untitled", "path" => entry.uri,
-            "status" => entry.status, "live" => entry.live?, "updated_at" => entry.updated_at.utc.iso8601,
+            "status" => entry.shown_status, "live" => entry.live?, "updated_at" => entry.updated_at.utc.iso8601,
             "published_at" => entry.published_at&.utc&.iso8601,
             "edit_url" => "/cp/collections/#{entry.collection}/entries/#{entry.id}/edit"
           }.merge(extra)

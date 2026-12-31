@@ -36,6 +36,7 @@ type CpProps = {
     nav: NavSection[]
     hidden_nav: NavItem[]
     panel: boolean
+    time_zone: string
     preferences: CpPreferences
     site_url: string
     session: { lifetime: number; remaining: number | null }

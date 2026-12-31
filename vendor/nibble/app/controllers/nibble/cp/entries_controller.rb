@@ -238,7 +238,7 @@ module Nibble
 
       def meta_props(entry)
         {
-          id: entry.id, status: entry.status, live: entry.live?, lock_version: entry.lock_version,
+          id: entry.id, status: entry.status, ended: entry.ended?, live: entry.live?, lock_version: entry.lock_version,
           permalink: entry.uri && "#{Nibble.config.url}#{entry.uri}",
           updated_at: entry.updated_at&.utc&.iso8601, updated_by: entry.updated_by_id && Nibble::User.find_by(id: entry.updated_by_id)&.name,
           workflow: entry.workflow,

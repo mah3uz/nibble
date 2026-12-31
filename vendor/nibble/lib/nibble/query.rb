@@ -55,7 +55,7 @@ module Nibble
       scope = scope.where(status: "published") if source.entries? && context.public?
       scope = scope.where(locale: context.resolve(spec.locale || "$locale"))
       spec.conditions.each { |condition| scope = scope.where(node(model, condition)) }
-      spec.exclusions.each { |condition| scope = scope.where(node(model, condition).not) }
+      spec.exclusions.each { |condition| scope = scope.where(excluding(node(model, condition))) }
       spec.sorts.each { |sort| scope = sort.field ? scope.order(field_order(model, sort)) : scope.order(sort.column => sort.direction) }
       scope = scope.order(:id)
       spec.column_fields_only? ? scope.select(*(PRESENTER_COLUMNS & model.column_names), *(spec.fields & model.column_names)) : scope
@@ -148,6 +148,9 @@ module Nibble
       Result.new(records: hits.map { |hit| loaded[[ hit.record_type, hit.record_id.to_s ]] }, pagination:, spec:,
         snippets: hits.to_h { |hit| [ "#{hit.record_type}:#{hit.record_id}", hit.snippet ] })
     end
+
+    # A comparison with a blank value is neither true nor false in SQL, and only what matches is to be left out.
+    def excluding(node) = Arel::Nodes::NamedFunction.new("COALESCE", [ Arel::Nodes::Grouping.new(node), Arel::Nodes::False.new ]).not
 
     def node(model, condition)
       table = model.arel_table

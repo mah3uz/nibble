@@ -116,6 +116,9 @@ Relationship conditions compare IDs, which is why they are usually written with 
 
 A bare value means `eq` for a column and `in` for a relationship.
 
+`not` leaves out only the records that match. A record with nothing in that column stays, so
+`not: { unpublish_at: { lte: $now } }` keeps the entries that never end.
+
 > [!WARNING]
 > Only columns and relationship fields can be filtered. A condition on an ordinary field — `featured: { eq: true }`
 > — is refused, because the values are not indexed and the query would have to read every entry. Model a flag you
