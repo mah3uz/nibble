@@ -12,6 +12,8 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+## 0.27.0 — 2027-01-01 00:22 +0600
+
 ### What's new
 
 - **Content check, sorted by kind.** Each kind of problem has its own tab with a count, and long lists have pages, so every
