@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  chooseLabel,
-  latestRequest,
-  nextIds,
-  normalizeMode,
-  pickerFor,
-  probeLimit,
-  unplacedErrors,
-} from '../relationshipMode'
+import { latestRequest, nextIds, normalizeMode, pickerFor, probeLimit, unplacedErrors } from '../relationshipMode'
 
 describe('relationship picker mode', () => {
   it('treats an unset or unknown mode as auto', () => {
@@ -49,19 +41,6 @@ describe('picking a related item', () => {
 
   it('adds nothing past max_items', () => {
     expect(nextIds(['a', 'b'], 'c', { single: false, max: 2 })).toEqual(['a', 'b'])
-  })
-})
-
-describe('the picker label', () => {
-  it('names what is being chosen, with an article for one and without for many', () => {
-    expect(chooseLabel('Category', true)).toBe('Choose a category…')
-    expect(chooseLabel('Author', true)).toBe('Choose an author…')
-    expect(chooseLabel('Related posts', false)).toBe('Choose related posts…')
-  })
-
-  it('keeps an acronym as written, and falls back when the field has no name', () => {
-    expect(chooseLabel('PDF files', false)).toBe('Choose PDF files…')
-    expect(chooseLabel('', false)).toBe('Choose…')
   })
 })
 

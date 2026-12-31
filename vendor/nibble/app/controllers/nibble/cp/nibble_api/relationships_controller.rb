@@ -4,10 +4,12 @@ module Nibble
       class RelationshipsController < BaseController
         MAX_RESULTS = 50
 
-        # GET /cp/nibble/relationships/:type?q=&scope[collections][]=&limit=&offset=
+        # GET /cp/nibble/relationships/:type?q=&scope[collections][]=&limit=&offset= or ?ids[]=
         def index
           resolver = ::Nibble::Resolvers.find(params[:type])
           scope = params.fetch(:scope, {}).permit!.to_h.transform_values { |value| Array(value) }
+          return render json: { data: ::Nibble::Cp::Related.summaries(params[:type], Array(params[:ids]).first(MAX_RESULTS), scope:) } if params[:ids].present?
+
           limit = params.fetch(:limit, 20).to_i.clamp(1, MAX_RESULTS)
           offset = params[:offset].to_i
           paging = offset.positive? && pages?(resolver) ? { offset: } : {}

@@ -327,4 +327,15 @@ class Nibble::Cp::EntriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_not entry.reload.trashed?
   end
+
+  test "an entry opened in a frame is drawn without the sidebar from the start, and as usual otherwise" do
+    sign_in_as users(:editor)
+    entry = create_entry("articles", { "title" => "Shared" })
+    path = edit_cp_collection_entry_path("articles", entry)
+
+    get path, headers: { "Sec-Fetch-Dest" => "iframe" }
+    assert props["cp"]["panel"]
+    get path, headers: { "Sec-Fetch-Dest" => "document" }
+    assert_not props["cp"]["panel"]
+  end
 end

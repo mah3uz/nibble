@@ -17,7 +17,7 @@ module Nibble
 
       def props
         assets, total = page_of_assets
-        usage = Records::Relation.where(target_type: "asset", target_id: assets.map(&:id)).group(:target_id).count
+        usage = Usage.counts("asset", assets.map(&:id))
         {
           "handle" => "assets",
           "preference_key" => "assets",

@@ -76,7 +76,7 @@ module Nibble
         sources = sources.reject(&:trashed?).select { |source| Nibble::Lifecycle::HANDLERS[source.record_type].constantize::ACTIONS.include?("replace_asset") }
         failures = sources.filter_map do |source|
           result = Nibble::Lifecycle.call(source, :replace_asset, { "from" => @asset.id, "to" => replacement.id }, actor: Nibble::Current.user)
-          "#{usage_title(source)}: #{result.errors.values.flatten.first}" unless result.ok?
+          "#{asset_usage.title(source)}: #{result.errors.values.flatten.first}" unless result.ok?
         end
         Nibble::Lifecycle.call(@asset, :trash, { "force" => true }, actor: Nibble::Current.user) if failures.empty? && params[:delete_original].to_s == "true"
         error = "Couldn't replace it in #{failures.to_sentence}, so #{@asset.filename} was kept there." if failures.any?
@@ -173,42 +173,8 @@ module Nibble
         %w[upload edit delete].index_with { |action| Nibble::Access.can?(Nibble::Current.user, "assets.#{action}") }
       end
 
-      def usage
-        @usage ||= Nibble::Records::Relation.where(target_type: "asset", target_id: @asset.id).includes(:source).filter_map do |relation|
-          source = relation.source
-          next if source.nil? || source.trashed?
-
-          { "type" => source.record_type, "title" => usage_title(source), "field" => relation.field, "label" => usage_label(source, relation.field), "edit_url" => edit_url(source) }
-        end.uniq { |item| [ item["type"], item["edit_url"] ] }
-      end
-
-      def usage_label(source, field)
-        noun = case source
-        when Nibble::Records::Entry then source.collection_item&.[]("title").to_s.singularize
-        when Nibble::Records::Term then source.taxonomy_item&.[]("title").to_s.singularize
-        when Nibble::Records::GlobalSet then "Site settings"
-        when Nibble::Records::NavigationTree then "Menu"
-        end
-        field_label = source.respond_to?(:blueprint_fields) && source.blueprint_fields.all[field]&.display || field.to_s.humanize
-        [ noun.presence, field_label ].compact.join(" · ")
-      end
-
-      def usage_title(source)
-        case source
-        when Nibble::Records::GlobalSet then source.item&.[]("title") || source.handle.humanize
-        when Nibble::Records::NavigationTree then source.handle.humanize
-        else source.title.presence || "Untitled"
-        end
-      end
-
-      def edit_url(source)
-        case source
-        when Nibble::Records::Entry then "/cp/collections/#{source.collection}/entries/#{source.id}/edit"
-        when Nibble::Records::Term then "/cp/taxonomies/#{source.taxonomy}/terms/#{source.id}/edit"
-        when Nibble::Records::GlobalSet then "/cp/globals/#{source.handle}/edit"
-        when Nibble::Records::NavigationTree then "/cp/navigation/#{source.handle}/edit"
-        end
-      end
+      def usage = asset_usage.items
+      def asset_usage = @asset_usage ||= Nibble::Cp::Usage.new(@asset)
     end
   end
 end

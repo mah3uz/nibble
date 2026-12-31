@@ -18,6 +18,8 @@ export type DraftMeta = { updated_at: string; user: string | null; stale: boolea
 
 export type Can = { edit: boolean; publish: boolean; delete: boolean; review: boolean }
 
+export type Usage = { total: number; items: { title: string; label: string; edit_url: string | null }[] }
+
 export type EditUrls = {
   update: string
   publish: string | null

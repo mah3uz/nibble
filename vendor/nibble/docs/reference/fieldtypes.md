@@ -484,6 +484,8 @@ field: { type: color, swatches: ["#1a2b3c", "#ffffff"], allow_any: false, defaul
 
 Opens a picker over entries and stores a reference, not a copy, so renaming or moving the target keeps the reference
 working. Stores a list of entry ids, or one id with `max_items: 1`; a page receives each as an entry summary.
+Each chosen entry shows its title, status and a line of its text (the text and choice fields a collapsed block would
+show, so `replicator_preview: false` leaves one out), and opens for editing in a side panel.
 **Public forms:** no.
 
 | Option | Type | Default | What it does |
@@ -491,7 +493,8 @@ working. Stores a list of entry ids, or one id with `max_items: 1`; a page recei
 | `collections` | list of collection handles | all | the collections the picker offers |
 | `max_items` | whole number | — | the most entries accepted; `1` makes a single choice |
 | `mode` | `auto`, `default`, `select`, `typeahead`, `stack` | `auto` | how the picker looks. `auto` is a dropdown when there are 25 or fewer choices (a short list is quickest to scan) and the search picker otherwise; `default` is always the search picker; `select` is a dropdown of up to 50 choices, then the search picker; `typeahead` is a box that suggests as you type; `stack` opens a side panel with a searchable, paged list. `nibble:check` refuses any other value |
-| `create` | `true`, `false` | `true` | adds "Create a new …" under the picker, which asks for a title and selects what it makes; only people whose role can create there see it, so it costs nothing where it can't work. Entries are saved as drafts, terms are live |
+| `create` | `true`, `false` | `true` | adds "Create a new …" under the picker, which opens the new entry's own form in a side panel and selects it once it is saved, as a draft; only people whose role can create there see it |
+| `placeholder` | text | `Choose…` | what the picker says before anything is chosen |
 
 ```yaml
 field: { type: entries, collections: [posts], max_items: 3 }
@@ -506,7 +509,8 @@ The same for taxonomy terms. Stores a list of term ids, or one with `max_items: 
 | `taxonomies` | list of taxonomy handles | all | the taxonomies the picker offers |
 | `max_items` | whole number | — | the most terms accepted; `1` makes a single choice |
 | `mode` | `auto`, `default`, `select`, `typeahead`, `stack` | `auto` | how the picker looks. `auto` is a dropdown when there are 25 or fewer choices (a short list is quickest to scan) and the search picker otherwise; `default` is always the search picker; `select` is a dropdown of up to 50 choices, then the search picker; `typeahead` is a box that suggests as you type; `stack` opens a side panel with a searchable, paged list. `nibble:check` refuses any other value |
-| `create` | `true`, `false` | `true` | adds "Create a new …" under the picker, which asks for a title and selects what it makes; only people whose role can create there see it, so it costs nothing where it can't work. Entries are saved as drafts, terms are live |
+| `create` | `true`, `false` | `true` | adds "Create a new …" under the picker, which asks for a title and selects what it makes, live at once; only people whose role can create there see it, so it costs nothing where it can't work |
+| `placeholder` | text | `Choose…` | what the picker says before anything is chosen |
 
 ```yaml
 field: { type: terms, taxonomies: [topics], max_items: 1 }

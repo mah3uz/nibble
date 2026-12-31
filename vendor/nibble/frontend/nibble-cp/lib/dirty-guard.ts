@@ -4,6 +4,12 @@ import { useConfirm } from './confirm'
 import { addHistoryGuard } from './history-guard'
 
 let skip = false
+const leaving = new Set<(leave: () => void) => boolean>()
+
+export function leaveThen(leave: () => void) {
+  for (const guard of leaving) if (guard(leave)) return
+  leave()
+}
 
 // Called right before a form's own save visit, so saving doesn't trip its own guard as if the user
 // were navigating away. Resets after the one visit it was meant for.
@@ -36,6 +42,13 @@ export function useDirtyGuard(isDirty: () => boolean, onLeave?: () => void) {
       leave()
     })
   }
+
+  const guard = (leave: () => void) => {
+    if (!isDirty()) return false
+    ask(leave)
+    return true
+  }
+  leaving.add(guard)
 
   const removeBefore = router.on('before', (event) => {
     if (skip) {
@@ -82,6 +95,7 @@ export function useDirtyGuard(isDirty: () => boolean, onLeave?: () => void) {
   window.addEventListener('beforeunload', onBeforeUnload)
 
   onBeforeUnmount(() => {
+    leaving.delete(guard)
     removeBefore()
     removeNavigate()
     removeHistoryGuard()

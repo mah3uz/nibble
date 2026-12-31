@@ -120,6 +120,26 @@ class Nibble::Cp::NibbleApi::RelationshipCreateTest < ActionDispatch::Integratio
     assert json["errors"]["icon"].present?
   end
 
+  test "an entry is made on its own form, so a collection the dialog couldn't draw is offered too, to those who can create there" do
+    field = Nibble::Field.new("related", { "type" => "entries", "collections" => [ "articles" ] }).fieldtype
+
+    as_user(users(:editor)) { assert_equal [ "/cp/collections/articles/entries/new" ], field.preload["creatable"].pluck("url") }
+    users(:author).roles.each { |role| role.update!(abilities: %w[entries.articles.view]) }
+    as_user(users(:author).reload) { assert_empty field.preload["creatable"] }
+  end
+
+  test "a chosen item is described afresh by its id, with a way to open it only for those who may see it" do
+    entry = create_entry("articles", { "title" => "Shared answer" })
+    find = -> { get cp_nibble_relationships_path("entry"), params: { ids: [ entry.id ] }, as: :json; json["data"].first }
+
+    sign_in_as users(:editor)
+    assert_equal [ "Shared answer", "/cp/collections/articles/entries/#{entry.id}/edit" ], find.call.values_at("title", "open_url")
+
+    users(:author).roles.each { |role| role.update!(abilities: %w[entries.pages.view]) }
+    sign_in_as users(:author)
+    assert_nil find.call["open_url"]
+  end
+
   test "check refuses a mode the picker doesn't know, and accepts each it does" do
     problems = ->(mode) { Nibble::Field.new("topics", { "type" => "entries", "mode" => mode }).fieldtype.config_problems }
 

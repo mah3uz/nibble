@@ -8,7 +8,8 @@ module Nibble
         { "display" => "Input behavior", "fields" => {
           "taxonomies" => { "type" => "list", "default" => [] },
           "mode" => { "type" => "select", "default" => "auto", "options" => %w[auto default select typeahead stack], "width" => 50 },
-          "create" => { "type" => "toggle", "default" => true, "width" => 50 }
+          "create" => { "type" => "toggle", "default" => true, "width" => 50 },
+          "placeholder" => { "type" => "text" }
         } },
         { "display" => "Boundaries and limits", "fields" => { "max_items" => { "type" => "integer" } } }
       ]

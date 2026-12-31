@@ -81,9 +81,18 @@ Some fields worth knowing by name:
 ### Picking and creating related items
 
 A field that points at other entries or labels shows a dropdown when there are only a few to choose from, and a search
-box when there are many. Under it, **Create a new …** lets you add one without leaving the entry: type its title, and it
-is chosen for you. A new entry is saved as a draft; a new label is live at once. The option only appears if your role
-lets you create that kind of item.
+box when there are many. Under it, **Create a new …** adds one without leaving the entry; it only appears if your role
+lets you create that kind of item. A new entry opens in a panel at the side: fill it in, save it, and it is chosen for
+you, as a draft until you publish it. A new label asks for its title and is live at once.
+
+To change an item you have chosen, press the pencil beside it. It opens in the same panel, with its own **Save** and
+**Publish** buttons. Saving there doesn't save the page underneath, and the page keeps everything you have typed.
+
+### See where something is used
+
+An entry or label that other content points at says so above its form: **Used in 12 places**. Choose it to see them.
+Look before you change something shared, because the change appears in all of them. In a list, turn on the **Used by**
+column to sort by it, which also finds what nothing uses.
 
 ### Working with blocks
 

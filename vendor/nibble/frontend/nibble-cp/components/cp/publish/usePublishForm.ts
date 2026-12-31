@@ -2,6 +2,7 @@ import { router, useForm, usePage } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import { useCp } from '@/lib/cp'
 import { skipNextGuard, useDirtyGuard } from '@/lib/dirty-guard'
+import { inPanel, tellOpener } from '@/lib/panel'
 import { useLocalBackup } from '@/lib/local-backup'
 import { usePreference } from '@/lib/preferences'
 import { useShortcut } from '@/lib/shortcuts'
@@ -33,6 +34,7 @@ export function usePublishForm(options: UsePublishFormOptions) {
 
   const afterSave = usePreference<'continue' | 'listing' | 'create_another'>('after_save', 'continue')
   function afterSaveNavigate() {
+    if (inPanel()) return
     if (afterSave.value === 'listing') router.visit(urls.value.listing)
     else if (afterSave.value === 'create_another' && urls.value.create_another) router.visit(urls.value.create_another)
   }
@@ -59,7 +61,8 @@ export function usePublishForm(options: UsePublishFormOptions) {
 
   const cp = useCp()
   const backup = useLocalBackup({
-    key: () => `${cp.value.user?.id ?? 'guest'}:${options.resourceKey}:${meta.value.id ?? `new:${urls.value.update}`}`,
+    key: () =>
+      `${inPanel() ? 'panel:' : ''}${cp.value.user?.id ?? 'guest'}:${options.resourceKey}:${meta.value.id ?? `new:${urls.value.update}`}`,
     values,
     isDirty: () => form.isDirty,
     base: () => meta.value.updated_at,
@@ -81,6 +84,7 @@ export function usePublishForm(options: UsePublishFormOptions) {
       preserveState: true,
       onSuccess: () => {
         syncFromProps()
+        if (meta.value.id != null) tellOpener({ panel: 'saved', id: String(meta.value.id) })
         if (keepEditsSinceSubmit()) return
         backup.clear()
         if (commit === 'save') afterSaveNavigate()

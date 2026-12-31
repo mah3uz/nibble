@@ -41,7 +41,7 @@ module Nibble
       def pre_process_validatable(value) = Array.wrap(value).compact_blank
 
       def preload
-        { "data" => find(field&.value), "max_items" => config("max_items"), "mode" => config("mode"), "create" => config("create"),
+        { "data" => summaries(field&.value), "max_items" => config("max_items"), "mode" => config("mode"), "create" => config("create"),
           "creatable" => config("create") ? creatable : [] }
       end
 
@@ -81,6 +81,11 @@ module Nibble
       end
 
       private
+
+      def summaries(value)
+        ids = Array.wrap(value).compact_blank
+        ids.empty? ? [] : Cp::Related.summaries(self.class.resolver_type, ids, scope:)
+      end
 
       def find(value)
         ids = Array.wrap(value).compact_blank

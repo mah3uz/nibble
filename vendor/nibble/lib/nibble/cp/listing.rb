@@ -90,15 +90,22 @@ module Nibble
         tail = if entries?
           [ { "handle" => "status", "label" => "Status", "sortable" => false, "visible" => true, "type" => "status" },
             { "handle" => "published_at", "label" => "Date", "sortable" => true, "visible" => item["dated"] == true, "type" => "date" },
+            *used_by_column,
             { "handle" => "updated_at", "label" => "Updated", "sortable" => true, "visible" => false, "type" => "date" } ]
         else
-          [ { "handle" => "updated_at", "label" => "Updated", "sortable" => true, "visible" => true, "type" => "date" } ]
+          [ *used_by_column, { "handle" => "updated_at", "label" => "Updated", "sortable" => true, "visible" => true, "type" => "date" } ]
         end
         all = (base + fields + tail).map { |column| column.merge("default" => column["visible"]) }
         saved = visible_columns or return all
 
         all.each_with_index.sort_by { |column, index| [ saved.index(column["handle"]) || saved.size, index ] }
            .map { |column, _| column.merge("visible" => saved.include?(column["handle"])) }
+      end
+
+      def used_by_column
+        return [] if files?
+
+        [ { "handle" => "used_by", "label" => "Used by", "sortable" => true, "visible" => false, "type" => "number" } ]
       end
 
       def visible_columns
@@ -259,6 +266,11 @@ module Nibble
       def field_sort? = !model.column_names.include?(sort_column)
 
       def field_order
+        if sort_column == "used_by"
+          count = Arel::Nodes::Grouping.new(Usage.count_for_each(model))
+          return [ sort_direction == "desc" ? count.desc : count.asc ]
+        end
+
         path = Arel::Nodes::InfixOperation.new("->>", model.arel_table[:data], Arel::Nodes.build_quoted(sort_column))
         missing = Arel::Nodes::Case.new.when(path.eq(nil)).then(1).else(0)
         [ missing.asc, sort_direction == "desc" ? path.desc : path.asc ]
@@ -322,6 +334,7 @@ module Nibble
 
       def rows(records)
         handles = columns.select { |column| column["visible"] }.map { |column| column["handle"] } | [ "title" ]
+        @usage = Usage.counts(model.record_type, records.map(&:id)) if handles.include?("used_by")
         Resolvers.preloading(references(records, handles)) { records.map { |record| row(record, handles) } }
       end
 
@@ -352,6 +365,7 @@ module Nibble
       def cell(record, fields, values, handle)
         case handle
         when "title" then record.title.to_s.presence || "Untitled"
+        when "used_by" then (@usage ||= Usage.counts(model.record_type, relation.unscope(:order).select(:id))).fetch(record.id, 0)
         when "status" then record.respond_to?(:status) ? record.status : nil
         when "published_at" then record.try(:published_at)&.utc&.iso8601
         when "updated_at" then record.updated_at&.utc&.iso8601

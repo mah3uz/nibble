@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PublishForm from '@/components/cp/publish/PublishForm.vue'
-import type { Can, DraftMeta, EditMeta, EditUrls, PublishBlueprint } from '@/components/cp/publish/context'
+import type { Can, DraftMeta, EditMeta, EditUrls, PublishBlueprint, Usage } from '@/components/cp/publish/context'
 import type { Breadcrumb } from '@/lib/breadcrumbs'
 
 defineProps<{
@@ -14,6 +14,7 @@ defineProps<{
   draft: DraftMeta
   can: Can
   urls: EditUrls
+  usage?: Usage | null
 }>()
 </script>
 
@@ -29,5 +30,6 @@ defineProps<{
     :draft="draft"
     :can="can"
     :urls="urls"
+    :usage="usage"
   />
 </template>

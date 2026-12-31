@@ -6,7 +6,16 @@ export type ItemSummary = {
   edit_url?: string | null
   thumbnail?: string | null
   alt?: string | null
+  preview?: string | null
+  open_url?: string | null
   [key: string]: unknown
+}
+
+function appendScope(params: URLSearchParams, scope: Record<string, unknown>) {
+  for (const [key, value] of Object.entries(scope)) {
+    for (const item of Array.isArray(value) ? value : value == null ? [] : [value])
+      params.append(`scope[${key}][]`, String(item))
+  }
 }
 
 export async function searchRelationships(
@@ -20,10 +29,7 @@ export async function searchRelationships(
 ): Promise<ItemSummary[]> {
   const params = new URLSearchParams({ q: query, limit: String(limit) })
   if (offset) params.set('offset', String(offset))
-  for (const [key, value] of Object.entries(scope)) {
-    for (const item of Array.isArray(value) ? value : value == null ? [] : [value])
-      params.append(`scope[${key}][]`, String(item))
-  }
+  appendScope(params, scope)
   const response = await fetch(`/cp/nibble/relationships/${encodeURIComponent(type)}?${params}`, {
     headers: { Accept: 'application/json' },
   })
@@ -31,8 +37,23 @@ export async function searchRelationships(
   return ((await response.json()) as { data: ItemSummary[] }).data
 }
 
+export async function findRelationship(
+  type: string,
+  id: string,
+  scope: Record<string, unknown> = {},
+): Promise<ItemSummary | null> {
+  const params = new URLSearchParams({ 'ids[]': id })
+  appendScope(params, scope)
+  const response = await fetch(`/cp/nibble/relationships/${encodeURIComponent(type)}?${params}`, {
+    headers: { Accept: 'application/json' },
+  })
+  if (!response.ok) throw new Error(`Couldn't load ${type} (${response.status})`)
+  return ((await response.json()) as { data: ItemSummary[] }).data[0] ?? null
+}
+
 export type CreateTarget = {
   handle: string
+  url?: string
   label: string
   fields: { handle: string; display: string; type: string }[]
 }

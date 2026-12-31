@@ -176,6 +176,7 @@ module Nibble
             review: Nibble::Access.can?(Nibble::Current.user, "workflow.approve.#{@collection.handle}")
           },
           urls: urls(entry),
+          usage: entry.persisted? ? Nibble::Cp::Usage.new(entry).props(Nibble::Current.user) : nil,
           parents: parent_options(entry)
         }
       end

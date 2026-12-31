@@ -20,6 +20,7 @@ module Nibble
           preferences: Nibble::UserPreferences.all(Nibble::Current.user),
           locales: Nibble.config.locales.map { |locale| { code: locale.code, default: locale.default } },
           format_locale: format_locale,
+          panel: request.headers["Sec-Fetch-Dest"] == "iframe",
           site_url: Nibble.config.url,
           session: { lifetime: Nibble.config.session_idle.to_i, remaining: Nibble::Current.session&.remaining },
           flash: flash.to_hash.slice("notice", "alert")

@@ -10,16 +10,18 @@ import RevisionHistory from '@/components/cp/revisions/RevisionHistory.vue'
 import { Button } from '@/components/ui/button'
 import type { Breadcrumb } from '@/lib/breadcrumbs'
 import { useConfirm } from '@/lib/confirm'
+import { usePanel } from '@/lib/panel'
 import { registerCoreFieldtypes } from '@nibble-cp/fieldtypes/core'
 import PublishContainer from '@nibble-cp/publish/PublishContainer.vue'
 import PublishSections from '@nibble-cp/publish/PublishSections.vue'
 import PublishTabs from '@nibble-cp/publish/PublishTabs.vue'
-import type { Can, DraftMeta, EditMeta, EditUrls, PublishBlueprint } from './context'
+import type { Can, DraftMeta, EditMeta, EditUrls, PublishBlueprint, Usage } from './context'
 import CommentsPanel from './CommentsPanel.vue'
 import ErrorSummary from './ErrorSummary.vue'
 import LocalBackupBanner from './LocalBackupBanner.vue'
 import PreviewActions from './PreviewActions.vue'
 import SaveButton from './SaveButton.vue'
+import UsedBy from './UsedBy.vue'
 import { usePublishForm } from './usePublishForm'
 import WorkingCopyBanner from './WorkingCopyBanner.vue'
 
@@ -39,7 +41,10 @@ const props = defineProps<{
   can: Can
   urls: EditUrls
   source?: { file: string | null } | null
+  usage?: Usage | null
 }>()
+
+const panel = usePanel()
 
 registerCoreFieldtypes()
 
@@ -126,6 +131,7 @@ async function duplicate() {
           />
         </template>
         <template #actions>
+          <UsedBy v-if="usage?.total" :usage="usage" />
           <Button v-if="urls.versions" type="button" variant="ghost" size="sm" @click="historyOpen = true">
             History
           </Button>
@@ -148,10 +154,10 @@ async function duplicate() {
             @approve="save('approve')"
             @reject="save('reject')"
           />
-          <Button v-if="urls.duplicate && currentMeta.id" type="button" variant="outline" @click="duplicate">
+          <Button v-if="urls.duplicate && currentMeta.id && !panel" type="button" variant="outline" @click="duplicate">
             <Copy /> Duplicate
           </Button>
-          <Button v-if="can.delete && currentMeta.id" type="button" variant="destructive" @click="destroy">
+          <Button v-if="can.delete && currentMeta.id && !panel" type="button" variant="destructive" @click="destroy">
             <Trash2 /> Move to trash
           </Button>
         </template>

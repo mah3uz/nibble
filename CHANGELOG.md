@@ -24,6 +24,14 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 - **Arrange the sidebar.** `sidebar` in `config/nibble.yml` groups collections, taxonomies and assets into titled
   sections, in your order, and hides the ones editors reach another way. Without it nothing changes, a new collection
   always shows up, and roles still decide what each person sees.
+- **Edit a chosen entry without leaving the page.** Each item in an entries or terms field has an edit button that opens
+  it in a side panel, with its own save, publish, history and permissions; what you have typed on the page stays.
+  **Create a new …** opens an entry's whole form there too, so a collection with required images or blocks is offered as
+  well. A chosen item also shows a line of its text.
+- **See where something is used.** Entries and terms say how many places use them and list those you can see, and their
+  lists have a sortable **Used by** column, off until you turn it on. An asset's count no longer includes trashed pages
+  or counts one page twice.
+- **`placeholder`** on entries and terms fields sets what the picker says; without it, it says "Choose…".
 - **`record.deleted`** is sent to webhooks and event subscribers when something is deleted for good, and recorded in the
   audit log. A webhook listening to `record.*` receives it too.
 

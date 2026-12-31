@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { GripVertical, X } from '@lucide/vue'
+import { GripVertical, Pencil, X } from '@lucide/vue'
 import { useSortable } from '@vueuse/integrations/useSortable'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import RecordPanel from '@/components/cp/panel/RecordPanel.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { statusLabel } from '@/lib/format'
 import type { ItemSummary } from '../../lib/relationships'
-import { searchRelationships } from '../../lib/relationships'
+import { findRelationship, searchRelationships } from '../../lib/relationships'
 import type { CreateTarget } from '../../lib/relationships'
 import { nextIds, normalizeMode, pickerFor, probeLimit } from '../relationshipMode'
 import RecordCreate from './RecordCreate.vue'
@@ -42,9 +43,29 @@ function emitIds(next: string[]) {
   emit('update', single.value ? (next[0] ?? null) : next)
 }
 
+function remember(item: ItemSummary) {
+  const others = ((props.meta.data as ItemSummary[]) ?? []).filter((other) => String(other.id) !== String(item.id))
+  emit('updateMeta', { ...props.meta, data: [...others, item] })
+}
+
+const panel = ref<{ url: string; title: string; creating: boolean } | null>(null)
+
+async function onPanelSaved(id: string) {
+  const creating = panel.value?.creating
+  const item = await findRelationship(props.type, id, props.scope).catch(() => null)
+  if (!item) return
+  if (creating && !ids.value.includes(String(item.id))) pick(item)
+  else remember(item)
+}
+
+async function choose(item: ItemSummary) {
+  pick(item)
+  const full = await findRelationship(props.type, String(item.id), props.scope).catch(() => null)
+  if (full) remember(full)
+}
+
 function pick(item: ItemSummary) {
-  if (!known.value.has(item.id))
-    emit('updateMeta', { ...props.meta, data: [...((props.meta.data as ItemSummary[]) ?? []), item] })
+  if (!known.value.has(item.id)) remember(item)
   const next = nextIds(ids.value, item.id, { single: single.value, max: props.maxItems })
   if (next !== ids.value) emitIds(next)
 }
@@ -82,15 +103,32 @@ useSortable(listRef, ids, {
       <div
         v-for="itemId in ids"
         :key="itemId"
-        class="flex h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white ps-2 pe-1 text-base text-gray-900 shadow-ui-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+        class="flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white ps-2 pe-1 text-base text-gray-900 shadow-ui-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
       >
         <GripVertical v-if="!single && !readOnly" class="drag-handle size-4 shrink-0 cursor-grab text-gray-400" />
-        <span class="flex-1 truncate" :class="{ 'text-destructive': !known.get(itemId) }">{{
-          known.get(itemId)?.title ?? "An item that's been deleted or you can't see"
-        }}</span>
+        <span class="min-w-0 flex-1 py-1.5">
+          <span
+            class="block truncate"
+            :title="known.get(itemId)?.title"
+            :class="{ 'text-destructive': !known.get(itemId) }"
+            >{{ known.get(itemId)?.title ?? "An item that's been deleted or you can't see" }}</span
+          >
+          <span v-if="known.get(itemId)?.preview" class="block truncate text-xs text-gray-500">{{
+            known.get(itemId)!.preview
+          }}</span>
+        </span>
         <Badge v-if="known.get(itemId)?.status" variant="secondary">{{
           statusLabel(known.get(itemId)!.status!)
         }}</Badge>
+        <Button
+          v-if="known.get(itemId)?.open_url"
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          :aria-label="`Edit ${known.get(itemId)!.title}`"
+          @click="panel = { url: known.get(itemId)!.open_url!, title: known.get(itemId)!.title, creating: false }"
+          ><Pencil
+        /></Button>
         <Button
           type="button"
           variant="ghost"
@@ -112,7 +150,7 @@ useSortable(listRef, ids, {
       :single="single"
       :max="maxItems"
       :full="full"
-      @pick="pick"
+      @pick="choose"
     />
     <template v-if="picking">
       <RecordSelect
@@ -121,7 +159,7 @@ useSortable(listRef, ids, {
         :options="options ?? []"
         :selected-ids="ids"
         :label="label"
-        @pick="pick"
+        @pick="choose"
       />
       <RecordTypeahead
         v-else-if="picker === 'typeahead'"
@@ -130,7 +168,7 @@ useSortable(listRef, ids, {
         :scope="scope"
         :selected-ids="ids"
         :label="label"
-        @pick="pick"
+        @pick="choose"
       />
       <RecordSearch
         v-else-if="picker === 'search'"
@@ -139,14 +177,16 @@ useSortable(listRef, ids, {
         :scope="scope"
         :selected-ids="ids"
         :label="label"
-        @pick="pick"
+        @pick="choose"
       />
     </template>
     <RecordCreate
       v-if="picking && picker !== 'loading' && creatable.length"
       :type="type"
       :targets="creatable"
-      @created="pick"
+      @created="choose"
+      @open="(target) => (panel = { url: target.url!, title: `New ${target.label.toLowerCase()}`, creating: true })"
     />
+    <RecordPanel :url="panel?.url ?? null" :title="panel?.title ?? ''" @saved="onPanelSaved" @close="panel = null" />
   </div>
 </template>

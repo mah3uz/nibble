@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -16,7 +17,7 @@ import { createRelationship, type CreateTarget, type ItemSummary } from '../../l
 import { unplacedErrors } from '../relationshipMode'
 
 const props = defineProps<{ type: string; targets: CreateTarget[] }>()
-const emit = defineEmits<{ created: [item: ItemSummary] }>()
+const emit = defineEmits<{ created: [item: ItemSummary]; open: [target: CreateTarget] }>()
 
 const open = ref(false)
 const targetHandle = ref('')
@@ -31,7 +32,10 @@ const otherErrors = computed(() =>
   unplacedErrors(errors.value, ['title', ...target.value.fields.map((field) => field.handle)]),
 )
 
+const inPanel = computed(() => props.targets.every((item) => item.url))
+
 function show() {
+  if (inPanel.value) return emit('open', props.targets[0])
   targetHandle.value = props.targets[0].handle
   title.value = ''
   values.value = {}
@@ -62,7 +66,17 @@ async function save() {
 </script>
 
 <template>
-  <Button type="button" variant="ghost" size="sm" @click="show">
+  <DropdownMenu v-if="inPanel && targets.length > 1">
+    <DropdownMenuTrigger as-child>
+      <Button type="button" variant="ghost" size="sm">Create a new item</Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="start">
+      <DropdownMenuItem v-for="item in targets" :key="item.handle" @select="emit('open', item)">{{
+        item.label
+      }}</DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
+  <Button v-else type="button" variant="ghost" size="sm" @click="show">
     Create a new {{ (targets.length === 1 ? targets[0].label : 'item').toLowerCase() }}
   </Button>
   <Dialog v-model:open="open">

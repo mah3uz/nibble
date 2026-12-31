@@ -77,6 +77,7 @@ module Nibble
                   permalink: term.uri && "#{Nibble.config.url}#{term.uri}", updated_at: term.updated_at&.utc&.iso8601,
                   updated_by: nil, workflow: "simple", workflow_status: nil },
           draft: nil,
+          usage: term.persisted? ? Nibble::Cp::Usage.new(term).props(Nibble::Current.user) : nil,
           can: { edit: Nibble::Access.can?(Nibble::Current.user, ability("edit"), term),
                  publish: false, delete: Nibble::Access.can?(Nibble::Current.user, ability("delete"), term), review: false },
           urls: { update: member || base, publish: nil, unpublish: nil, submit: nil, approve: nil, reject: nil,
