@@ -20,6 +20,10 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 - **Control Plane tabs say which page and site they are.** A tab reads `Redirects · Tidewater`, where every one used to say
   `Nibble`. The name is the one under **Site settings → Site**, or the site's address when that is empty.
 
+- **Several sites can run on one machine.** When another project is using ports 3100 and 3136, `bin/dev` takes the next free
+  pair and says where the site is, such as `http://tidewater.localhost:3101`. `PORT` and `VITE_RUBY_PORT` choose them yourself.
+  **Upgrade:** `bin/dev` and `Procfile.dev` are yours, so take both changes when the upgrade shows them.
+
 ### Fixes
 
 - **A picture's crop, rotation and flip are in content packages.** They were left out, so an imported site showed the whole

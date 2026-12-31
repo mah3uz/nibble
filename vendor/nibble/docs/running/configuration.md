@@ -167,7 +167,8 @@ Every variable Nibble or the files it writes into a site read, and what each doe
 | `DB_SNAPSHOT_BUCKET` | unset | the S3 bucket for the nightly [backup](backups.md); unset, copies stay on the server and `nibble:check` warns |
 | `DB_SNAPSHOT_REGION` | `ap-southeast-2` | the region of the backup bucket; a bucket anywhere else needs this set, or the upload fails |
 | `INERTIA_SSR_PORT` | `13714` | the port server-side rendering listens on, if 13714 clashes |
-| `PORT` | `3100` | the port Puma listens on |
+| `PORT` | `3100` | the port Puma listens on; `bin/dev` takes the next free one when 3100 is in use |
+| `VITE_RUBY_PORT` | `port` in `config/vite.json` | the port the Vite development server listens on; `bin/dev` moves it along with `PORT` |
 | `WEB_CONCURRENCY` | one process | how many Puma worker processes to start; `auto` starts one per processor |
 | `RAILS_MAX_THREADS` | `3` for Puma, `5` for the database pool when unset | threads per Puma process, and the database connections to match |
 | `PIDFILE` | unset | where Puma writes its process id |

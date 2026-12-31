@@ -1,5 +1,9 @@
 #!/usr/bin/env sh
 
+# Another project may be using the usual ports: this finds free ones when it is.
+ports="$(ruby vendor/nibble/bin/dev-ports)" || exit 1
+eval "$ports"
+
 export PORT="${PORT:-3100}"
 
 if command -v overmind 1> /dev/null 2>&1

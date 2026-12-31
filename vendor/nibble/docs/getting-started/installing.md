@@ -173,6 +173,10 @@ bin/dev
 - The site: `http://localhost:3100`
 - The Control Plane: `http://localhost:3100/cp`
 
+When another project is using those ports, `bin/dev` takes the next free ones and says where the site is, such as
+`http://tidewater.localhost:3101`. The folder's name is in the address so that signing in to one site doesn't sign you out
+of the other. To choose the ports yourself, set them: `PORT=4000 VITE_RUBY_PORT=4036 bin/dev`.
+
 ## 6. If something goes wrong
 
 **The installer says a tool is missing.** Install everything it lists and run it again. It refuses a directory

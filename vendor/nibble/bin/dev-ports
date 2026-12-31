@@ -1,0 +1,38 @@
+#!/usr/bin/env ruby
+# Prints the ports bin/dev should use, as shell exports. Nothing when the usual ones are free.
+require "json"
+require "socket"
+
+USUAL = 3100
+root = Dir.pwd
+settings = JSON.parse(File.read(File.join(root, "config/vite.json"))) rescue {}
+usual_vite = (settings.dig("development", "port") || settings.dig("all", "port") || 3036).to_i
+
+taken = lambda do |port|
+  %w[127.0.0.1 ::1].any? do |address|
+    Socket.tcp(address, port, connect_timeout: 0.5).close
+    true
+  rescue SystemCallError
+    false
+  end
+end
+asked = ->(name, usual) { ENV[name].to_i.then { |port| port if port.positive? && port != usual } }
+port, vite = asked.("PORT", USUAL), asked.("VITE_RUBY_PORT", usual_vite)
+chosen = [ port, vite ]
+
+steps = 0..99
+step = steps.find { |number| [ (USUAL + number unless port), (usual_vite + number unless vite) ].compact.none?(&taken) }
+abort "bin/dev: no free ports from #{USUAL} to #{USUAL + steps.last}. Stop a server, or set PORT and VITE_RUBY_PORT." unless step
+port ||= USUAL + step
+vite ||= usual_vite + step
+exit if chosen.none? && step.zero?
+
+# Browsers share cookies between ports, so on localhost signing in to one site would sign you out of the other.
+folder = File.basename(root).downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+host = chosen.first || folder.empty? ? "localhost" : "#{folder[0, 63]}.localhost"
+url = ENV["SITE_URL"].to_s
+url = "http://#{host}:#{port}" if url.empty? || url.chomp("/") == "http://localhost:#{USUAL}"
+
+warn "The usual ports are taken, so this site is at #{url}" if step.positive?
+puts "export NIBBLE_DEV_PORT=#{port} VITE_RUBY_PORT=#{vite}"
+puts "export NIBBLE_DEV_URL='#{url}'" unless url.include?("'")

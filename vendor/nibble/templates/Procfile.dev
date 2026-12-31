@@ -1,2 +1,2 @@
 vite: bin/vite dev
-web: bin/rails s -p 3100
+web: env ${NIBBLE_DEV_URL:+SITE_URL=$NIBBLE_DEV_URL} bin/rails s -p ${NIBBLE_DEV_PORT:-3100}
