@@ -149,4 +149,30 @@ class Nibble::Cp::LibraryControllerTest < ActionDispatch::IntegrationTest
     get "/cp/set-previews/previews/quote.svg"
     assert_response :redirect
   end
+
+  test "saving a block to the library offers the shared one to other pages with the same block, live ones included" do
+    copy = { "type" => "quote", "words" => "Superb" }
+    here, there = %w[Here There].map { |title| publish_entry(create_entry("landing", { "title" => title, "blocks" => [ copy.merge("anchor" => title.downcase) ] })) }
+
+    post "/cp/library/share", params: { set: "quote", name: "Praise", locale: "en", page: "entry:#{here.id}", values: { words: "Superb" } }, as: :json
+    assert_equal 1, response.parsed_body["copies"], "the page being edited isn't another page"
+
+    id = response.parsed_body.dig("data", "id")
+    post "/cp/library/#{id}/copies", params: { page: "entry:#{here.id}" }, as: :json
+
+    assert_equal({ "changed" => 1, "failures" => [] }, response.parsed_body)
+    assert_equal({ "type" => "quote", "anchor" => "there", "shared" => id }, there.reload.data["blocks"].first.except("id"))
+    assert there.live?
+    assert_nil there.draft, "nothing waits to be published, since the page shows what it showed"
+    assert_equal "Superb", here.reload.data.dig("blocks", 0, "words")
+  end
+
+  test "someone who can't publish pages isn't offered to change live ones" do
+    2.times { |index| publish_entry(create_entry("landing", { "title" => "Page #{index}", "blocks" => [ { "type" => "quote", "words" => "Superb" } ] })) }
+    limit_to("library.*", "entries.landing.edit")
+
+    post "/cp/library/share", params: { set: "quote", name: "Praise", locale: "en", values: { words: "Superb" } }, as: :json
+
+    assert_equal 0, response.parsed_body["copies"]
+  end
 end

@@ -1,7 +1,7 @@
 module Nibble
   class Lifecycle
     class Entries < Handler
-      ACTIONS = %w[create save publish unpublish submit approve reject trash restore purge revert discard_draft go_live expire move assign_terms replace_asset].freeze
+      ACTIONS = %w[create save publish unpublish submit approve reject trash restore purge revert discard_draft go_live expire move assign_terms replace_asset share_block].freeze
       PUBLISHABLE = { "simple" => nil, "review" => %w[approved scheduled] }.freeze
 
       def initialize(...)
@@ -72,12 +72,11 @@ module Nibble
 
       def replace_asset
         from, to = replaced_assets
-        before = record.snapshot
-        apply!(Nibble::Assets.swap(before, from, to), full: false)
-        record.draft&.update!(data: Nibble::Assets.swap(record.draft.data, from, to))
-        revision!(:save)
-        emit("record.saved", "changes" => diff(before, record.snapshot))
+        change_everywhere { |values| Nibble::Assets.swap(values, from, to) }
       end
+
+      # The page shows the same afterwards, so what is live changes with the draft rather than waiting to be published.
+      def share_block = change_everywhere(&shared_block)
 
       def revert
         @attrs = attrs.merge(reverted_attrs)
@@ -172,6 +171,14 @@ module Nibble
       end
 
       private
+
+      def change_everywhere
+        before = record.snapshot
+        apply!(yield(before), full: false)
+        record.draft&.update!(data: yield(record.draft.data))
+        revision!(:save)
+        emit("record.saved", "changes" => diff(before, record.snapshot))
+      end
 
       def column_keys = Records::Entry::COLUMNS
       def noun = "entry"

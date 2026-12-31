@@ -941,4 +941,55 @@ class Nibble::ContentMigrationsTest < ActiveSupport::TestCase
     assert_equal %w[terms.*.view], role.reload.abilities
     assert_empty Nibble::Drift.issues.map(&:message)
   end
+
+  def share_quotes(args = {}, dry_run: false)
+    migration("2026_12_31_identical", { "share_identical" => { "set" => "quote", **args } })
+    run_migrations(dry_run:)
+  end
+
+  test "blocks written out the same on several pages become one shared block, and no page shows anything else" do
+    use_library
+    superb = { "type" => "quote", "words" => "Superb" }
+    home = legacy(create_entry("landing", { "title" => "Home" }), "blocks" => [ { "id" => "a", **superb, "anchor" => "top" }, { "id" => "b", "type" => "plain", "body" => "Between" } ])
+    about = legacy(create_entry("landing", { "title" => "About" }), "blocks" => [ { "id" => "c", **superb, "article" => [], "enabled" => false }, { "id" => "d", "type" => "quote", "words" => "Said once" } ])
+    before = [ home, about ].map { |page| Nibble::Presenter.present([ page.reload ]).first["blocks"] }
+
+    results = share_quotes
+
+    shared = Nibble::Records::LibraryBlock.live.sole
+    assert_equal [ "Superb", { "words" => "Superb" } ], [ shared.title, shared.data ]
+    assert_equal [ { "id" => "a", "type" => "quote", "anchor" => "top", "shared" => shared.id.to_s }, home.data["blocks"].last ], home.reload.data["blocks"]
+    assert_equal [ { "id" => "c", "type" => "quote", "enabled" => false, "shared" => shared.id.to_s }, about.data["blocks"].last ], about.reload.data["blocks"]
+    assert_equal before, [ home, about ].map { |page| Nibble::Presenter.present([ page.reload ]).first["blocks"].map { |row| row.except("shared") } }
+    assert_equal [ [ "share identical quote blocks, as 1 shared block", 2 ] ], results.first.counts
+  end
+
+  test "copies are found in rich text, in other blocks and in drafts, and one already shared is used again" do
+    use_library
+    block = share_block("quote", { words: "Superb" })
+    superb = { "type" => "quote", "words" => "Superb" }
+    text = legacy(create_entry("landing", { "title" => "Home" }), "blocks" => [ { "id" => "a", "type" => "columns", "inner" => [ { "id" => "b", **superb } ] } ],
+      "body" => [ { "type" => "set", "attrs" => { "id" => "c", "values" => superb } } ])
+    draft = publish_entry(create_entry("landing", { "title" => "Later" }))
+    lifecycle(draft, :save, "blocks" => [ { "id" => "d", **superb } ])
+
+    share_quotes
+
+    assert_equal block.id.to_s, text.reload.data.dig("blocks", 0, "inner", 0, "shared")
+    assert_equal block.id.to_s, draft.reload.draft.data.dig("blocks", 0, "shared")
+    assert_equal 1, Nibble::Records::LibraryBlock.count
+  end
+
+  test "different copies get a shared block each, languages stay apart, and one that can't be shared is named and left" do
+    use_library
+    rows = %w[Superb Superb Lovely Lovely].each_with_index.map { |words, index| { "id" => index.to_s, "type" => "quote", "words" => words } }
+    bad = %w[x y].map { |id| { "id" => id, "type" => "quote", "anchor" => id } }
+    page = legacy(create_entry("landing", { "title" => "Home" }), "blocks" => rows + bad)
+
+    counts = share_quotes({ "name" => "Praise" }).first.counts
+
+    assert_equal [ "Praise", "Praise (2)" ], Nibble::Records::LibraryBlock.order(:id).pluck(:title)
+    assert_equal bad, page.reload.data["blocks"].last(2)
+    assert_match "leaving Praise (3) (words:", counts.first.first
+  end
 end

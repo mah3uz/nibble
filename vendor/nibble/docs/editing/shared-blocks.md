@@ -27,6 +27,9 @@ After reading this guide, you will know:
 3. Choose **Save to library**. The block is marked **Shared**.
 4. Save the page as usual.
 
+When other pages have the very same block, Nibble says how many and offers to show the shared one there too. Those pages look
+the same as before, live ones included, and change with the shared block from then on. Only pages you can publish are counted.
+
 If you can't publish shared blocks, or they need approval, it is saved as a draft and your page keeps its own block.
 Once the shared one is published, you can put it on the page from the library.
 

@@ -6,7 +6,7 @@ import type { PublishSet, PublishSetGroup } from './types'
 export type SharedSummary = ItemSummary & { set: string; live: boolean; used_by: number }
 
 type Row = Record<string, unknown>
-type LibraryContext = { locale: () => string | undefined; inside: boolean }
+type LibraryContext = { locale: () => string | undefined; page?: () => string | undefined; inside: boolean }
 
 const IDENTITY = ['_id', 'type', 'enabled']
 const LIBRARY: InjectionKey<LibraryContext> = Symbol('nibble-library')
@@ -20,6 +20,7 @@ export function useLibrary() {
   const cp = useCp()
   return {
     locale: context.locale,
+    page: () => context.page?.(),
     canView: computed(() => !context.inside && !!cp.value.library?.view),
     canEdit: computed(() => !context.inside && !!cp.value.library?.edit),
     offered: (groups: PublishSetGroup[]) => (context.inside ? withoutLibrary(groups) : groups),
@@ -84,12 +85,29 @@ export async function blockContent(id: string) {
   return (await request<{ values: Row; meta: Row }>(`/cp/library/${encodeURIComponent(id)}/content`)).body
 }
 
-export async function shareBlock(body: { set: string; locale: string | undefined; name: string; values: Row }) {
+async function post<T>(url: string, body: Row) {
   const csrf = document.querySelector<HTMLMetaElement>('meta[name=csrf-token]')?.content ?? ''
-  const result = await request<{ data?: SharedSummary; errors?: Record<string, string> }>('/cp/library/share', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-    body: JSON.stringify(body),
-  })
-  return result.body
+  const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }
+  return (await request<T>(url, { method: 'POST', headers, body: JSON.stringify(body) })).body
+}
+
+type Page = { page: string | undefined }
+type Shared = { data?: SharedSummary; copies?: number; errors?: Record<string, string> }
+
+export function shareBlock(body: { set: string; locale: string | undefined; name: string; values: Row } & Page) {
+  return post<Shared>('/cp/library/share', body)
+}
+
+export function shareCopies(id: string, body: Page) {
+  return post<{ changed: number; failures: string[] }>(`/cp/library/${encodeURIComponent(id)}/copies`, body)
+}
+
+export function copiesQuestion(count: number) {
+  const one = count === 1
+  return {
+    title: `${count} other ${one ? 'page has' : 'pages have'} this same block`,
+    description: `Show the shared one there too? ${one ? 'It looks' : 'They look'} the same as now, and ${one ? 'changes' : 'change'} with the shared block from then on.`,
+    confirmText: 'Use the shared block',
+    cancelText: 'Leave as they are',
+  }
 }

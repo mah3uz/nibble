@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { holdsShared, isShared, sharedContent, sharedRow, withoutLibrary } from '../library'
+import { copiesQuestion, holdsShared, isShared, sharedContent, sharedRow, withoutLibrary } from '../library'
 import { pasteTarget, pastedContent } from '../setClipboard'
 import type { PublishField, PublishSet } from '../types'
 
@@ -47,5 +47,10 @@ describe('shared blocks on a page', () => {
     expect(pastedContent(quote, copied).values).toEqual({ shared: '7', anchor: 'top' })
     expect(pasteTarget(groups, copied)?.handle).toBe('quote')
     expect(pasteTarget(withoutLibrary(groups), copied)).toBeNull()
+  })
+
+  it('asks about one other page and about several in their own words', () => {
+    expect(copiesQuestion(1).title).toBe('1 other page has this same block')
+    expect(copiesQuestion(69).title).toBe('69 other pages have this same block')
   })
 })

@@ -1,7 +1,7 @@
 module Nibble
   class Lifecycle
     class Globals < Handler
-      ACTIONS = %w[save revert replace_asset].freeze
+      ACTIONS = %w[save revert replace_asset share_block].freeze
 
       def save(kind: :save, event: nil)
         invalid!(:handle, "isn't a global set in the schema") unless record.item
@@ -19,6 +19,11 @@ module Nibble
       def replace_asset
         from, to = replaced_assets
         @attrs = Nibble::Assets.swap(record.snapshot, from, to)
+        save
+      end
+
+      def share_block
+        @attrs = shared_block.call(record.snapshot)
         save
       end
 

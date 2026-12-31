@@ -2,8 +2,8 @@ module Nibble
   module ContentMigrations
     module Operations
       NAMES = %w[rename_field change_blueprint set_default set_value move_to_taxonomy delete_collection rename_collection move_field remove_field
-                 rename_navigation delete_navigation rename_global delete_global rename_taxonomy delete_taxonomy move_to_library].freeze
-      REMOVED = %w[move_to_library rename_taxonomy delete_taxonomy delete_collection rename_collection rename_navigation delete_navigation rename_global delete_global].freeze
+                 rename_navigation delete_navigation rename_global delete_global rename_taxonomy delete_taxonomy move_to_library share_identical].freeze
+      REMOVED = %w[share_identical move_to_library rename_taxonomy delete_taxonomy delete_collection rename_collection rename_navigation delete_navigation rename_global delete_global].freeze
       COLUMNS = %w[title slug].freeze
 
       module_function
@@ -132,6 +132,17 @@ module Nibble
       end
 
       def blueprint?(record) = record.is_a?(Records::GlobalSet) ? record.item.present? : record.blueprint_item.present?
+
+      def share_identical(args)
+        sharing = ShareIdentical.new(args)
+        scopes = args["collection"].present? ? [ Records::Entry.where(collection: args["collection"]) ] : [ Records::Entry, Records::Term, Records::GlobalSet ].map(&:all)
+        scopes.each { |scope| (scope.klass.column_names.include?("deleted_at") ? scope.where(deleted_at: nil) : scope).find_each { |record| sharing.read(record) if blueprint?(record) } }
+        sharing.share!
+        message = "share identical #{args['set']} blocks, as #{sharing.shared} shared #{'block'.pluralize(sharing.shared)}"
+        count = scopes.sum { |scope| change_records(scope, message) { |data, record| sharing.rows(record, data) if blueprint?(record) } }
+        [ sharing.refused.empty? ? message : "#{message}, leaving #{sharing.refused.to_sentence}", count ]
+      end
+      def share_identical_problem(args, _item) = ShareIdentical.problem(args)
 
       def move_to_library_problem(args, _item) = Library.problem(args)
 

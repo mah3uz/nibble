@@ -65,7 +65,11 @@ const {
   canPublish: props.can.publish,
 })
 
-provideLibrary({ locale: () => currentMeta.value.locale, inside: props.resourceKey === 'block' })
+provideLibrary({
+  locale: () => currentMeta.value.locale,
+  page: () => (currentMeta.value.id ? `${props.resourceKey}:${currentMeta.value.id}` : undefined),
+  inside: props.resourceKey === 'block',
+})
 
 const viewportIsWide = useMediaQuery('(min-width: 1280px)')
 const livePreview = useTemplateRef<{ popIn: () => void }>('livePreview')

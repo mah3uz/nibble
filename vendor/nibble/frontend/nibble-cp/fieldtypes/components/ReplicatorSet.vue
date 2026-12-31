@@ -36,11 +36,14 @@ import {
   isShared,
   ownFields,
   pick,
+  copiesQuestion,
   shareBlock,
+  shareCopies,
   sharedContent,
   useLibrary,
   type SharedSummary,
 } from '../library'
+import { useConfirm } from '@/lib/confirm'
 import { collapsedPreview } from '../replicatorSets'
 import type { PublishSet, PublishSetGroup } from '../types'
 import { flushFieldUpdates } from '../useFieldtype'
@@ -79,7 +82,8 @@ const emit = defineEmits<{
 }>()
 const container = useContainer()
 const { errors } = container
-const { canEdit, locale } = useLibrary()
+const { canEdit, locale, page } = useLibrary()
+const confirm = useConfirm()
 
 const shared = computed(() => isShared(props.set, props.row))
 const sharedMetaPath = (id: unknown) =>
@@ -104,7 +108,13 @@ async function share(name: string) {
   const set = props.set!
   flushFieldUpdates()
   const row = stored()
-  const result = await shareBlock({ set: set.handle, locale: locale(), name, values: sharedContent(set, row) })
+  const result = await shareBlock({
+    set: set.handle,
+    locale: locale(),
+    name,
+    values: sharedContent(set, row),
+    page: page(),
+  })
   if (!result.data) return result.errors ?? {}
 
   if (!result.data.live) {
@@ -118,7 +128,19 @@ async function share(name: string) {
     shared: result.data.id,
   })
   toast.success('Saved to the library')
+  if (result.copies) void offerCopies(result.data.id, result.copies)
   return null
+}
+
+async function offerCopies(id: string, count: number) {
+  if (!(await confirm(copiesQuestion(count)))) return
+  try {
+    const { changed, failures } = await shareCopies(id, { page: page() })
+    if (changed) toast.success(`${changed} other ${changed === 1 ? 'page uses' : 'pages use'} the shared block now`)
+    if (failures.length) toast.error(`Left as they were: ${failures.join(' ')}`)
+  } catch (error) {
+    toast.error((error as Error).message)
+  }
 }
 
 async function makeCopy() {

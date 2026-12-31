@@ -2,14 +2,14 @@ module Nibble
   # What a principal may do to a record. Lifecycle asks before every action, whichever screen, API or job called it.
   module Policy
     ENTRY = { "create" => "create", "save" => "edit", "submit" => "edit", "revert" => "edit", "discard_draft" => "edit",
-              "move" => "edit", "assign_terms" => "edit", "publish" => "publish", "unpublish" => "publish",
+              "move" => "edit", "assign_terms" => "edit", "share_block" => "publish", "publish" => "publish", "unpublish" => "publish",
               "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
-    TERM = { "create" => "create", "save" => "edit", "revert" => "edit", "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
+    TERM = { "create" => "create", "save" => "edit", "share_block" => "edit", "revert" => "edit", "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
     ASSET = { "create" => "upload", "save" => "edit", "replace" => "edit", "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
     BLOCK = { "create" => "edit", "save" => "edit", "submit" => "edit", "revert" => "edit", "discard_draft" => "edit",
               "publish" => "publish", "unpublish" => "publish", "approve" => "approve", "reject" => "approve",
               "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
-    SET = { "save" => "edit", "revert" => "edit" }.freeze
+    SET = { "save" => "edit", "share_block" => "edit", "revert" => "edit" }.freeze
 
     module_function
 

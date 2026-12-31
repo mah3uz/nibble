@@ -339,6 +339,28 @@ deletes them anyway. There is no trash to restore from.
 A blueprint field that chose from the taxonomy is separate: change its `taxonomies`, or remove it with
 [`remove_field`](#48-remove_field).
 
+### 4.14 `share_identical`
+
+```yaml
+- share_identical: { set: testimonials, collection: pages, name: Customer stories }
+```
+
+Turns a block that is written out the same on several pages into one [shared block](blueprints.md#42-shared-blocks) that
+they all show. The set needs `library: true`. No page looks different: each keeps its place, whether it is switched on and
+the set's `own` fields.
+
+| Argument | Means |
+|---|---|
+| `set` | the set whose copies to share |
+| `collection` | look only there; without it, in every entry, term and global set |
+| `field` | look only in this field of each blueprint |
+| `name` | what to call the shared block in the library; without it, its first words |
+
+Copies that differ get a shared block each, named `Customer stories (2)` and so on, and each language has its own. A block used
+once stays as it is, unless the library already holds the same one. Blocks inside other blocks and rich text are found too,
+and drafts change with what is live. A copy that isn't valid any more, such as one missing a field that is now required,
+is left alone and named in the report.
+
 ## 5. Changing a field's type
 
 Nibble records the type of every field it has served. When a field's type changes — `text` to `integer`, say —

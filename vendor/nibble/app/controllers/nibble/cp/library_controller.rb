@@ -48,7 +48,17 @@ module Nibble
         end
         return render(json: { errors: messages(result) }, status: :unprocessable_entity) unless result.ok?
 
-        render json: { data: Nibble::Cp::Related.summaries("block", [ block.id.to_s ]).first }, status: :created
+        render json: { data: Nibble::Cp::Related.summaries("block", [ block.id.to_s ]).first, copies: copies(block).size }, status: :created
+      end
+
+      def share_copies
+        authorize!("library.edit")
+        found = copies(@block)
+        failures = found.filter_map do |record|
+          result = Nibble::Lifecycle.call(record, :share_block, { "block_id" => @block.id }, actor: Nibble::Current.user)
+          "#{record.try(:title).presence || record.try(:handle)}: #{result.errors.values.flatten.first}" unless result.ok?
+        end
+        render json: { changed: found.size - failures.size, failures: }
       end
 
       # The live content as a page's own block would hold it, for a page that wants a copy.
@@ -100,6 +110,14 @@ module Nibble
       def new_block
         kind = Nibble::Library.find(params[:set]) or raise ActiveRecord::RecordNotFound
         Nibble::Records::LibraryBlock.new(set_handle: kind.handle, locale: params[:locale].presence || Nibble.config.default_locale.code)
+      end
+
+      # A page would lose a block that isn't live, so only a published one is offered in place of its copies.
+      def copies(block)
+        return [] unless block.live?
+
+        Nibble::Library::Copies.of(block, except: params[:page].presence)
+          .select { |record| Nibble::Access.can?(Nibble::Current.user, Nibble::Policy.ability(record, "share_block"), record) }
       end
 
       def can?(action) = Nibble::Access.can?(Nibble::Current.user, "library.#{action}")

@@ -67,6 +67,9 @@ since would go with it.
 - **A block can show the entries picked in it**, in full and in the editor's order: `where: { id: { in: $set.picks }
   }` with `sort: picked`. And `when` runs a query only if the block is set to need it. The crumbs theme's posts block
   uses all three: the latest, featured or chosen posts.
+- **Turn existing copies into one shared block.** After **Save to library**, Nibble says how many other pages have the
+  same block and offers to use the shared one there. The content migration `share_identical` does it for a whole site:
+  copies that say the same become one shared block, and no page looks different.
 
 ### What's fixed
 

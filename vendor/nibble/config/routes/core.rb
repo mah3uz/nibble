@@ -138,6 +138,7 @@ Rails.application.routes.draw do
       member do
         get :content
         %i[publish unpublish submit approve reject trash].each { |action| post action }
+        post :copies, action: :share_copies
         delete :draft, action: :discard_draft
       end
       resources :revisions, only: :index, controller: "library_revisions" do

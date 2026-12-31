@@ -24,7 +24,7 @@ module Nibble
       def incoming(base)
         before = starting(base)
         values = before.merge(attrs.slice(*field_handles, *column_keys))
-        return values if principal.system? || action == "replace_asset"
+        return values if principal.system? || %w[replace_asset share_block].include?(action)
 
         (@read_only ||= ReadOnly.new).keep(record.blueprint_fields, values, before)
       end
@@ -62,6 +62,11 @@ module Nibble
       def reverted_attrs
         revision = record.revisions.find_by(id: attrs["revision_id"]) or invalid!(:revision_id, "isn't a revision of this record")
         revision.data.slice(*field_handles, *column_keys)
+      end
+
+      def shared_block
+        block = Records::LibraryBlock.live.find_by(id: attrs["block_id"]) or invalid!(:block_id, "isn't a published shared block")
+        ->(values) { Nibble::Library::Copies.share(values, record.blueprint_fields, block) }
       end
 
       def replaced_assets

@@ -25,34 +25,14 @@ module Nibble
       end
 
       def rows(fields, values, record)
-        values.to_h.to_h do |key, value|
-          field = fields.get(key)
-          [ key, field && value.is_a?(Array) ? walk(field, value, record) : value ]
-        end
+        Nibble::Library::Rows.map(fields, values) { |row, _| moved(row, record) if row["type"].to_s == @set && row["shared"].blank? }
       end
 
       private
 
-      def walk(field, list, record)
-        type = field.fieldtype
-        return list.map { |row| row.is_a?(Hash) ? rows(type.row_fields, row, record) : row } if field.type == "grid"
-        return list unless type.is_a?(Fieldtypes::HasSets) && type.sets?
-
-        list.map do |row|
-          next row unless row.is_a?(Hash)
-          next row if field.type == "rich_text" && row["type"] != "set"
-          next moved(type, row, record) unless field.type == "rich_text"
-
-          row.deep_merge("attrs" => {}).tap { |node| node["attrs"]["values"] = moved(type, row.dig("attrs", "values").to_h, record) }
-        end
-      end
-
-      def moved(type, row, record)
-        set = row["type"].to_s
-        return row unless type.sets_config.dig(set, "fields")
-
+      def moved(row, record)
         ids = Array.wrap(row[@field]).compact_blank
-        return row.merge(rows(type.row_set_fields(set, row), row, record)) unless set == @set && ids.any? && row["shared"].blank?
+        return if ids.none?
 
         entry = Records::Entry.live.find_by(id: ids.first, collection: @collection) if ids.one?
         return row.tap { @left << record } unless entry
