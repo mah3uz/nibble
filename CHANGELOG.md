@@ -38,6 +38,12 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
   and each waited for the other to let go of the database.
 - **Site health no longer says part of the site is down in development.** While `bin/dev` runs, Vite renders the pages.
 
+### Security
+
+- **Vite is updated for a critical flaw** (GHSA-p4f5-76q4-ffq7) that let someone on the network run code through a development
+  server open to them. Built sites don't run Vite. ESLint and other build tools are updated too. **Upgrade:** run
+  `npm audit fix` afterwards to update the packages your own `package-lock.json` still holds back.
+
 ## 0.26.1 — 2026-12-31 22:41 +0600
 
 ### Fixes
