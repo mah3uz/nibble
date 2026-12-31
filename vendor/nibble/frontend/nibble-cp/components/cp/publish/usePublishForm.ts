@@ -5,6 +5,7 @@ import { skipNextGuard, useDirtyGuard } from '@/lib/dirty-guard'
 import { useLocalBackup } from '@/lib/local-backup'
 import { usePreference } from '@/lib/preferences'
 import { useShortcut } from '@/lib/shortcuts'
+import { flushFieldUpdates } from '@nibble-cp/fieldtypes/useFieldtype'
 import type { DraftMeta, EditMeta, EditUrls } from './context'
 
 export type Commit = 'save' | 'publish' | 'unpublish' | 'submit' | 'approve' | 'reject' | 'discard' | 'trash'
@@ -46,6 +47,14 @@ export function usePublishForm(options: UsePublishFormOptions) {
     form.defaults()
   }
 
+  function keepEditsSinceSubmit() {
+    flushFieldUpdates()
+    const saved = { ...submitted.value, ...('lock_version' in values && { lock_version: values.lock_version }) }
+    if (JSON.stringify(form.data()) === JSON.stringify(saved)) return false
+    form.defaults(saved)
+    return true
+  }
+
   const urlFor = (commit: Commit) => (commit === 'save' ? urls.value.update : (urls.value[commit] as string | null))
 
   const cp = useCp()
@@ -60,6 +69,7 @@ export function usePublishForm(options: UsePublishFormOptions) {
     const creating = meta.value.id == null
     const url = creating ? urls.value.update : urlFor(commit)
     if (!url) return
+    flushFieldUpdates()
 
     form.transform((data: Record<string, unknown>) => {
       submitted.value = data
@@ -70,8 +80,9 @@ export function usePublishForm(options: UsePublishFormOptions) {
       preserveScroll: true,
       preserveState: true,
       onSuccess: () => {
-        backup.clear()
         syncFromProps()
+        if (keepEditsSinceSubmit()) return
+        backup.clear()
         if (commit === 'save') afterSaveNavigate()
       },
       // The commit itself needs the entry to exist, and a visit started before this one finishes would interrupt it.
@@ -91,7 +102,7 @@ export function usePublishForm(options: UsePublishFormOptions) {
       !form.processing && ((page.props.can as { publish?: boolean } | undefined)?.publish ?? options.canPublish),
     label: 'Publish',
   })
-  useDirtyGuard(() => form.isDirty, backup.clear)
+  useDirtyGuard(() => flushFieldUpdates() || form.isDirty, backup.clear)
 
   return { form, values, meta, draft, save, submitted, backup }
 }

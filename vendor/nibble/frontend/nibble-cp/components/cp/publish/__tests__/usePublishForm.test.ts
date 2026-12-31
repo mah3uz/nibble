@@ -1,5 +1,6 @@
 import { effectScope, reactive } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useFieldtype } from '@nibble-cp/fieldtypes/useFieldtype'
 import type { EditMeta, EditUrls } from '../context'
 
 type Visit = { onSuccess?: () => void; onFinish?: () => void }
@@ -7,6 +8,7 @@ type Request = { method: string; url: string; body: Record<string, unknown> }
 
 const requests: Request[] = []
 const page = reactive<{ props: Record<string, unknown> }>({ props: {} })
+let defaults: Record<string, unknown> | undefined
 let respond: (request: Request) => boolean = () => true
 
 vi.mock('@inertiajs/vue3', async () => {
@@ -17,8 +19,7 @@ vi.mock('@inertiajs/vue3', async () => {
     useForm: (initial: Record<string, unknown>) => {
       let transform = (data: Record<string, unknown>) => data
       const send = (method: string) => (url: string, visit: Visit) => {
-        const data = Object.fromEntries(Object.entries(form).filter(([key]) => key in initial))
-        const request = { method, url, body: transform(data) }
+        const request = { method, url, body: transform(form.data()) }
         requests.push(request)
         if (respond(request)) visit.onSuccess?.()
         visit.onFinish?.()
@@ -29,7 +30,10 @@ vi.mock('@inertiajs/vue3', async () => {
         processing: false,
         errors: {},
         transform: (fn: typeof transform) => (transform = fn),
-        defaults: () => {},
+        data: (): Record<string, unknown> => Object.fromEntries(Object.entries(form).filter(([key]) => key in initial)),
+        defaults: (values?: Record<string, unknown>): void => {
+          defaults = values ?? form.data()
+        },
         post: send('post'),
         patch: send('patch'),
         delete: send('delete'),
@@ -89,6 +93,12 @@ beforeEach(() => {
   }
 })
 
+function titleField(values: Record<string, unknown>) {
+  const emit = (event: string, value: unknown) => event === 'update:value' && (values.title = value)
+  const props = { value: values.title, config: { type: 'text' }, handle: 'title', meta: {}, readOnly: false }
+  return effectScope().run(() => useFieldtype(emit, { ...props, showFieldPreviews: false } as never))!
+}
+
 async function newEntry() {
   const { usePublishForm } = await import('../usePublishForm')
   let form!: ReturnType<typeof usePublishForm>
@@ -133,5 +143,33 @@ describe('usePublishForm on a new entry', () => {
     save('save')
 
     expect(requests.map(({ method, url }) => [method, url])).toEqual([['post', base]])
+  })
+})
+
+describe('usePublishForm and text that is still being typed', () => {
+  it('sends what was typed just before saving, instead of saying Saved without it', async () => {
+    const { save, values } = await newEntry()
+
+    titleField(values).updateDebounced('Hello again')
+    save('save')
+
+    expect(requests[0].body).toEqual({ entry: { title: 'Hello again', lock_version: 0 } })
+  })
+
+  it('keeps text typed while the save runs as unsaved, and stays on the page for it', async () => {
+    const { router } = await import('@inertiajs/vue3')
+    const { save, values } = await newEntry()
+    const field = titleField(values)
+    respond = () => {
+      field.updateDebounced('Typed too late')
+      page.props = { urls: member, meta: meta(7, 1), draft: null }
+      return true
+    }
+
+    save('save')
+
+    expect(values.title).toBe('Typed too late')
+    expect(defaults).toEqual({ title: 'Hello', lock_version: 1 })
+    expect(router.visit).not.toHaveBeenCalled()
   })
 })

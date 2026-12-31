@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { useConfirm } from '@/lib/confirm'
 import { useLayerZIndex } from '@/lib/layers'
 import { registerCoreFieldtypes } from '@nibble-cp/fieldtypes/core'
-import { UPDATE_DEBOUNCE_MS } from '@nibble-cp/fieldtypes/useFieldtype'
+import { flushFieldUpdates } from '@nibble-cp/fieldtypes/useFieldtype'
 import PublishContainer from '@nibble-cp/publish/PublishContainer.vue'
 import PublishSections from '@nibble-cp/publish/PublishSections.vue'
 import PublishTabs from '@nibble-cp/publish/PublishTabs.vue'
@@ -74,6 +74,7 @@ watch(
 
 const confirm = useConfirm()
 async function leave(then: () => void) {
+  flushFieldUpdates()
   if (dirty.value && !(await confirm({ title: 'Discard your changes?', confirmText: 'Discard', dangerous: true })))
     return
   then()
@@ -82,7 +83,7 @@ async function leave(then: () => void) {
 async function save() {
   if (!asset.value) return
   saving.value = true
-  await new Promise((resolve) => setTimeout(resolve, UPDATE_DEBOUNCE_MS))
+  flushFieldUpdates()
   try {
     await request('PATCH', `/cp/media/${asset.value.id}`, {
       asset: {

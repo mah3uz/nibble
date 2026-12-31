@@ -6,6 +6,7 @@ import { isVisible } from '../conditions'
 import type { FieldAction } from '../fieldtypes/actions'
 import { resolveFieldtype } from '../fieldtypes/registry'
 import { fieldConfig, type PublishField } from '../fieldtypes/types'
+import { flushFieldUpdates } from '../fieldtypes/useFieldtype'
 import { getPath, joinPath } from '../lib/paths'
 import { useContainer, useSectionActions } from './context'
 import FieldActionButtons from './FieldActionButtons.vue'
@@ -107,6 +108,7 @@ watch(describedBy, linkDescription, { flush: 'post' })
     :class="['form-group flex min-w-0 flex-col gap-2', `field-w-${field.width}`]"
     :data-field-path="path"
     :data-invalid="errors.length > 0 || undefined"
+    @focusout="flushFieldUpdates"
   >
     <Teleport v-if="actions.length && actionsInSection" defer :to="`#${sectionActions}`">
       <FieldActionButtons :actions="actions" />

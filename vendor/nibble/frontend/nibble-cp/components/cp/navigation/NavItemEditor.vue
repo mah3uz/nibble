@@ -20,6 +20,7 @@ import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/com
 import { Switch } from '@/components/ui/switch'
 import LinkUrlInput from '@nibble-cp/components/LinkUrlInput.vue'
 import DateFieldtype from '@nibble-cp/fieldtypes/components/DateFieldtype.vue'
+import { flushFieldUpdates } from '@nibble-cp/fieldtypes/useFieldtype'
 import PublishContainer from '@nibble-cp/publish/PublishContainer.vue'
 import PublishFields from '@nibble-cp/publish/PublishFields.vue'
 import { useNavEditor } from './context'
@@ -208,6 +209,7 @@ function link(): NavLink | null {
 
 function save() {
   if (!valid.value) return
+  flushFieldUpdates()
   emit('save', {
     id: props.item?.id ?? crypto.randomUUID(),
     kind: kind.value,

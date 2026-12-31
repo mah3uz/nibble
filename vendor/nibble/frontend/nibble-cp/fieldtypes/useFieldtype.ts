@@ -1,9 +1,16 @@
-import { useDebounceFn } from '@vueuse/core'
-import { computed, ref, watch, type PropType } from 'vue'
+import { computed, onScopeDispose, ref, watch, type PropType } from 'vue'
 import { fieldActions as resolveActions, type FieldActionDefinition } from './actions'
 import type { FieldConfig } from './types'
 
-export const UPDATE_DEBOUNCE_MS = 150
+const UPDATE_DEBOUNCE_MS = 150
+
+const waiting = new Set<() => void>()
+
+export function flushFieldUpdates() {
+  const flushes = [...waiting]
+  flushes.forEach((flush) => flush())
+  return flushes.length > 0
+}
 
 export const fieldtypeProps = {
   value: { required: true as const },
@@ -60,8 +67,21 @@ export function useFieldtype(emit: Emit, props: FieldtypeProps) {
 
   const fieldPathKeys = computed(() => (props.fieldPathPrefix || props.handle).split('.'))
 
-  const update = (value: unknown) => emit('update:value', value)
-  const updateDebounced = useDebounceFn(update, UPDATE_DEBOUNCE_MS)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let typed: unknown
+  const flush = () => update(typed)
+  const update = (value: unknown) => {
+    clearTimeout(timer)
+    waiting.delete(flush)
+    emit('update:value', value)
+  }
+  const updateDebounced = (value: unknown) => {
+    clearTimeout(timer)
+    typed = value
+    waiting.add(flush)
+    timer = setTimeout(flush, UPDATE_DEBOUNCE_MS)
+  }
+  onScopeDispose(() => waiting.has(flush) && flush())
   const updateMeta = (meta: unknown) => emit('update:meta', meta)
 
   const internalActions = ref<FieldActionDefinition[]>([])

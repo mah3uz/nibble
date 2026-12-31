@@ -1,7 +1,7 @@
 import { effectScope, nextTick, reactive } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearFieldActions, registerFieldAction } from '../actions'
-import { useFieldtype, type FieldtypeProps } from '../useFieldtype'
+import { flushFieldUpdates, useFieldtype, type FieldtypeProps } from '../useFieldtype'
 
 function setup(overrides: Partial<FieldtypeProps> = {}) {
   const emit = vi.fn()
@@ -42,6 +42,36 @@ describe('useFieldtype', () => {
     await vi.advanceTimersByTimeAsync(150)
     expect(emit).toHaveBeenCalledTimes(1)
     expect(emit).toHaveBeenCalledWith('update:value', 'ab')
+  })
+
+  it('hands over typing that is still waiting when the form is read, once', async () => {
+    vi.useFakeTimers()
+    const { emit, api } = setup()
+    api.updateDebounced('ab')
+
+    expect(flushFieldUpdates()).toBe(true)
+    expect(emit).toHaveBeenCalledWith('update:value', 'ab')
+
+    await vi.advanceTimersByTimeAsync(500)
+    expect(emit).toHaveBeenCalledTimes(1)
+    expect(flushFieldUpdates()).toBe(false)
+  })
+
+  it('hands over typing when the field goes away, as when live preview closes', () => {
+    vi.useFakeTimers()
+    const { emit, api, scope } = setup()
+    api.updateDebounced('ab')
+    scope.stop()
+    expect(emit).toHaveBeenCalledWith('update:value', 'ab')
+  })
+
+  it('lets an immediate change win over older typing', async () => {
+    vi.useFakeTimers()
+    const { emit, api } = setup()
+    api.updateDebounced('ab')
+    api.update('')
+    await vi.advanceTimersByTimeAsync(500)
+    expect(emit.mock.calls).toEqual([['update:value', '']])
   })
 
   it('is read-only when the form is, or when the field is read_only or computed', () => {

@@ -61,11 +61,10 @@ async function signIn() {
 
 async function createEntry() {
   await visit('/cp/collections/pages/entries/new')
+  await audit('the editor')
   await page.locator('#title').click()
   await page.keyboard.type(title, { delay: 15 })
-  await page.waitForTimeout(400)
-  await audit('the editor')
-  await page.getByRole('button', { name: /^Save draft$/ }).click()
+  await page.keyboard.press('ControlOrMeta+s')
   await page.waitForTimeout(2500)
 
   const heading = (await page.locator('h1').first().textContent())?.trim()
@@ -230,9 +229,7 @@ async function media() {
   await audit('the asset editor')
   await alt.fill('A single pixel')
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
-  await page
-    .waitForResponse((r) => r.url().includes('/cp/media/') && r.request().method() === 'PATCH')
-    .catch(() => {})
+  await page.waitForResponse((r) => r.url().includes('/cp/media/') && r.request().method() === 'PATCH').catch(() => {})
   await page.getByRole('button', { name: 'Close Editor' }).click()
   await tile.dblclick()
   await page.waitForResponse((r) => /\/cp\/media\/\d+$/.test(r.url())).catch(() => {})

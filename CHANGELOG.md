@@ -14,6 +14,10 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ### What's fixed
 
+- **What you type is saved, however fast you save.** Text typed just before **Save**, Ctrl-S or **Publish** could be
+  left out while the page said it was saved. Every field now hands over its text before the form is read and when you
+  leave the field, in entries, terms, globals, assets and menu items. Text typed while a save is running stays marked
+  as unsaved.
 - **An SVG in an assets field shows.** An SVG sized only by its `viewBox`, such as a logo or favicon, was drawn with no
   width in the field's tile; every image now fills its tile and keeps its shape.
 - **A form's submission tabs no longer sit on top of the search.** **All but spam** and **Spam** have their gap back
