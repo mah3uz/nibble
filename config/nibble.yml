@@ -11,6 +11,16 @@ default: &default
     - code: en
       default: true
       url_prefix: ""
+<% if ENV["NIBBLE_THEME"] == "bite" %>
+  sidebar:
+    sections:
+      - title: Website
+        items: [collections.pages, collections.posts, taxonomies.topics, collections.showcase]
+      - title: Building blocks
+        items: [library, assets]
+      - title: From files
+        items: [collections.docs, collections.changelogs]
+<% end %>
 
 development:
   <<: *default
