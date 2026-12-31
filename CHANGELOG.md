@@ -12,6 +12,11 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+### Fixes
+
+- **An upgrade that needs a newer Ruby says how to move to it.** It named the version it needed and stopped; it now lists what
+  to change in `.ruby-version` and `Dockerfile` and what to run, and still changes nothing itself.
+
 ## 0.26.0 — 2026-12-31 22:31 +0600
 
 > **Write it once, change it everywhere.** Keep a block in the new library and show it on many pages, put a phone number or a
@@ -145,8 +150,8 @@ they can be rolled back, but shared blocks made since would go with them.
 - **Ruby 4.0.10.** Ruby 4.0.0 to 4.0.9 have memory flaws in changing a text's case and in regular expressions that can let an
   attacker run code ([Ruby's advisory](https://www.ruby-lang.org/en/news/2026/11/18/multiple-vulnerabilities-in-regexp-and-string/)).
   New sites start on 4.0.10. **Upgrade:** this release needs Ruby 4.0.10 or newer, so before upgrading, put `ruby-4.0.10` in
-  `.ruby-version` and `RUBY_VERSION=4.0.10` in `Dockerfile`, install it (`mise install ruby@4.0.10`), run
-  `bundle install`, and deploy. Do that even if you upgrade Nibble later.
+  `.ruby-version` and `RUBY_VERSION=4.0.10` in `Dockerfile`, install it (`mise use ruby@4.0.10`), run
+  `bundle install`, commit and deploy. Do that even if you upgrade Nibble later.
 
 ## 0.25.0 — 2026-10-30 23:27 +0600
 

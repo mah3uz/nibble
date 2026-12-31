@@ -19,6 +19,12 @@ class Nibble::UpgradeTest < ActiveSupport::TestCase
     assert_match "this is missing", blockers(node: nil).sole
   end
 
+  test "a site on an older Ruby is told every place it pins one, so its server moves too" do
+    message = blockers(ruby: "3.3.0").sole
+
+    [ "this is 3.3.0", "ruby-3.4.1 in .ruby-version", "RUBY_VERSION=3.4.1 in Dockerfile", "mise use ruby@3.4.1", "bundle install", "commit" ].each { |step| assert_includes message, step }
+  end
+
   test "a site's own theme built for another theme API stops the upgrade" do
     assert_empty blockers(theme_manifest: { "nibble" => "^1" })
     assert_match "theme API 2", blockers(theme_manifest: { "nibble" => "^2" }).sole

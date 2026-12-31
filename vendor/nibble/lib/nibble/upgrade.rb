@@ -26,13 +26,18 @@ module Nibble
       to = incoming["version"]
       reasons = []
       reasons << "#{to} upgrades from #{incoming['minimum_upgrade_from']} and up; go through that first" unless at_least?(installed, incoming["minimum_upgrade_from"])
-      reasons << "#{to} needs Ruby #{incoming['ruby']} or newer; this is #{ruby}" unless at_least?(ruby, incoming["ruby"])
+      reasons << "#{to} needs Ruby #{incoming['ruby']} or newer; this is #{ruby}. #{ruby_steps(incoming['ruby'])}" unless at_least?(ruby, incoming["ruby"])
       reasons << "#{to} needs Node #{incoming['node']} or newer; this is #{node || 'missing'}" unless node && at_least?(node, incoming["node"])
       if theme_manifest
         wanted = theme_manifest["nibble"].to_s[/\A[\^~]?(\d+)/, 1]
         reasons << "the site's theme is built for theme API #{wanted || 'unknown'}; #{to} speaks #{incoming['theme_api']}" unless wanted.to_i == incoming["theme_api"].to_i
       end
       reasons
+    end
+
+    def ruby_steps(version)
+      "Put ruby-#{version} in .ruby-version and RUBY_VERSION=#{version} in Dockerfile, install it (with mise: mise use ruby@#{version}), " \
+        "run bundle install, commit, then upgrade again"
     end
 
     def at_least?(version, floor) = Gem::Version.new(version.to_s) >= Gem::Version.new(floor.to_s)
