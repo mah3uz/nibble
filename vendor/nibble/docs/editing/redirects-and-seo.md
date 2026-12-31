@@ -91,7 +91,8 @@ with **Hits** and **Last seen**:
 It is the most useful SEO screen in the Control Plane, and the least glamorous. A path near the top is real people,
 repeatedly, failing to reach something — usually a link from an old site or a mistyped address in a newsletter.
 **Add redirect** opens the redirect dialog with **From** already filled in, so only the destination is left to
-choose, and fixes it for everyone who follows. **Dismiss** removes a row that needs nothing.
+choose, and fixes it for everyone who follows. **Dismiss** removes a row that needs nothing;
+tick several to dismiss them together.
 
 The dashboard's **Top missing pages** widget shows the first few — add it with
 **Customize** on the dashboard.

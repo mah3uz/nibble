@@ -2,7 +2,7 @@ import { router } from '@inertiajs/vue3'
 import { useConfirm } from '@/lib/confirm'
 import type { ListingAction } from '../listing/types'
 
-export function useActions(resource: string) {
+export function useActions(resource: () => string) {
   const confirm = useConfirm()
 
   async function run(action: ListingAction, ids: number[]) {
@@ -18,7 +18,7 @@ export function useActions(resource: string) {
       if (!result) return
       values = result
     }
-    router.post('/cp/actions', { resource, handle: action.handle, ids, values }, { preserveScroll: true })
+    router.post('/cp/actions', { resource: resource(), handle: action.handle, ids, values }, { preserveScroll: true })
   }
 
   return { run }

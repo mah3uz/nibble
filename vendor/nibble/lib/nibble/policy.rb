@@ -3,9 +3,9 @@ module Nibble
   module Policy
     ENTRY = { "create" => "create", "save" => "edit", "submit" => "edit", "revert" => "edit", "discard_draft" => "edit",
               "move" => "edit", "assign_terms" => "edit", "publish" => "publish", "unpublish" => "publish",
-              "trash" => "delete", "restore" => "delete" }.freeze
-    TERM = { "create" => "create", "save" => "edit", "revert" => "edit", "trash" => "delete", "restore" => "delete" }.freeze
-    ASSET = { "create" => "upload", "save" => "edit", "replace" => "edit", "trash" => "delete", "restore" => "delete" }.freeze
+              "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
+    TERM = { "create" => "create", "save" => "edit", "revert" => "edit", "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
+    ASSET = { "create" => "upload", "save" => "edit", "replace" => "edit", "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
     SET = { "save" => "edit", "revert" => "edit" }.freeze
 
     module_function

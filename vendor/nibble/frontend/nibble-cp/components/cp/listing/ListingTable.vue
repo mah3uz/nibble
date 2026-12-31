@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp } from '@lucide/vue'
-import type { Component, FunctionalComponent } from 'vue'
+import { computed, type Component, type FunctionalComponent } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import CodeCell from './cells/CodeCell.vue'
@@ -14,15 +14,20 @@ import type { ListingAction, ListingColumn, ListingColumnType, ListingRow } from
 
 const RowPassthrough: FunctionalComponent = (_, { slots }) => slots.default?.()
 
-const props = defineProps<{
-  columns: ListingColumn[]
-  rows: ListingRow[]
-  actions: ListingAction[]
-  sortColumn: string | null
-  sortDirection: 'asc' | 'desc'
-  selected: Set<number>
-  rowMenu?: { component: Component; props: (row: ListingRow) => Record<string, unknown> }
-}>()
+const props = withDefaults(
+  defineProps<{
+    columns: ListingColumn[]
+    rows: ListingRow[]
+    actions: ListingAction[]
+    sortColumn: string | null
+    sortDirection: 'asc' | 'desc'
+    selected: Set<number>
+    selectable?: boolean
+    rowMenu?: { component: Component; props: (row: ListingRow) => Record<string, unknown> }
+  }>(),
+  { selectable: true, rowMenu: undefined },
+)
+const colspan = computed(() => props.columns.length + (props.selectable ? 2 : 1))
 const emit = defineEmits<{
   sort: [handle: string]
   'update:selected': [Set<number>]
@@ -51,8 +56,13 @@ function toggle(id: number) {
   emit('update:selected', next)
 }
 
+const bulk = computed(() => props.actions.filter((action) => action.bulk).map((action) => action.handle))
+const canSelect = (row: ListingRow) => !bulk.value.length || row.actions.some((handle) => bulk.value.includes(handle))
+const selectableIds = computed(() => props.rows.filter(canSelect).map((row) => row.id))
+const allSelected = computed(() => selectableIds.value.length > 0 && props.selected.size === selectableIds.value.length)
+
 function toggleAll() {
-  emit('update:selected', props.selected.size === props.rows.length ? new Set() : new Set(props.rows.map((r) => r.id)))
+  emit('update:selected', new Set(allSelected.value ? [] : selectableIds.value))
 }
 </script>
 
@@ -61,9 +71,10 @@ function toggleAll() {
     <table class="data-table" :data-has-selections="selected.size > 0 ? '' : null">
       <thead>
         <tr>
-          <th class="checkbox-column">
+          <th v-if="selectable" class="checkbox-column">
             <Checkbox
-              :model-value="rows.length > 0 && selected.size === rows.length"
+              :model-value="allSelected"
+              :disabled="!selectableIds.length"
               aria-label="Select all"
               @update:model-value="toggleAll"
             />
@@ -86,7 +97,7 @@ function toggleAll() {
         </tr>
       </thead>
       <tbody>
-        <slot name="prepend-rows" :colspan="columns.length + 2" />
+        <slot name="prepend-rows" :colspan="colspan" />
         <component
           :is="rowMenu?.component ?? RowPassthrough"
           v-for="row in rows"
@@ -94,8 +105,9 @@ function toggleAll() {
           v-bind="rowMenu?.props(row) ?? {}"
         >
           <tr :data-row="selected.has(row.id) ? 'selected' : null" @click="onRowClick(row, $event)">
-            <td class="checkbox-column">
+            <td v-if="selectable" class="checkbox-column">
               <Checkbox
+                v-if="canSelect(row)"
                 :model-value="selected.has(row.id)"
                 :aria-label="`Select row ${row.id}`"
                 @update:model-value="toggle(row.id)"
@@ -128,7 +140,7 @@ function toggleAll() {
           </tr>
         </component>
         <tr v-if="rows.length === 0 && !$slots['prepend-rows']">
-          <td :colspan="columns.length + 2" class="py-8! text-center text-gray-500!">No results.</td>
+          <td :colspan="colspan" class="py-8! text-center text-gray-500!">No results.</td>
         </tr>
       </tbody>
     </table>

@@ -34,7 +34,7 @@ module Nibble
     validates :email_address, presence: true, uniqueness: true
     validates :password, length: { minimum: MINIMUM_PASSWORD_LENGTH }, allow_nil: true
     validate :password_uses_enough_kinds_of_character
-    before_destroy :an_administrator_remains, prepend: true
+    before_destroy :an_administrator_remains, :no_content_names_them, prepend: true
 
     # Invited users get one of these until they choose their own; it must satisfy the same rules.
     def self.generate_password = "#{SecureRandom.alphanumeric(24)}#{SecureRandom.random_number(10)}aA!"
@@ -63,6 +63,15 @@ module Nibble
       return unless admin? && Nibble::User.administrators.where.not(id: id).none?
 
       errors.add(:base, "The only administrator can't be deleted")
+      throw :abort
+    end
+
+    def no_content_names_them
+      named = { Records::Entry => %i[author_id created_by_id updated_by_id], Records::Draft => %i[author_id],
+                Records::Revision => %i[actor_id], Records::WorkflowTransition => %i[actor_id] }
+      return if named.none? { |model, columns| columns.any? { |column| model.exists?(column => id) } }
+
+      errors.add(:base, "This person has worked on content, so the account can't be deleted. Take away its roles instead.")
       throw :abort
     end
   end

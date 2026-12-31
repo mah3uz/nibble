@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<{ listing: ListingProps; exportable?: boo
 const emit = defineEmits<{ 'row-click': [row: ListingRow] }>()
 const listing = toRef(props, 'listing')
 const state = useListing(listing)
-const { run } = useActions(props.listing.handle)
+const { run } = useActions(() => props.listing.handle)
 
 const visibleColumns = computed(() => props.listing.columns.filter((c) => c.visible))
 const currentQuery = computed(() => buildQuery({ q: state.q.value, ...state.filters }))
@@ -71,13 +71,14 @@ const bulkActions = computed(() => {
         :sort-column="listing.sort.column"
         :sort-direction="listing.sort.direction"
         :selected="state.selected.value"
+        :selectable="listing.actions.some((action) => action.bulk)"
         @update:selected="(s) => (state.selected.value = s)"
         @sort="state.setSort"
         @action="runAction"
         @row-click="(row) => emit('row-click', row)"
       >
         <template
-          v-for="name in Object.keys($slots).filter((n) => n.startsWith('cell-'))"
+          v-for="name in Object.keys($slots).filter((n) => n.startsWith('cell-') || n === 'row-actions')"
           :key="name"
           #[name]="slotProps"
           ><slot :name="name" v-bind="slotProps"

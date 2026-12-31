@@ -12,8 +12,26 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+### What's new
+
+- **Restore or delete many trashed items at once.** Tick rows in the trash and choose **Restore** or **Delete for
+  good**, with one confirmation; anything that can't be restored is named and the rest goes ahead. **Empty trash**
+  deletes everything of the kind shown.
+- **Bulk actions on more lists.** **Missing pages** can be dismissed together. **Users** can be given a role or deleted
+  together, never your own account, and only an administrator can change an administrator. Form submissions caught as
+  spam can be marked **Not spam** together. **Failed jobs** have **Retry all** and **Discard all**. A list with nothing
+  to do in bulk no longer shows checkboxes.
+- **`record.deleted`** is sent to webhooks and event subscribers when something is deleted for good, and recorded in the
+  audit log. A webhook listening to `record.*` receives it too.
+
 ### What's fixed
 
+- **A live entry can't be deleted through the trash.** A request to delete for good that named a record not in the trash
+  deleted it; now it answers 404.
+- **Deleting for good works on an entry with translations or trashed pages under it.** It failed with an error; now it
+  lets go of them first, and removes the entry's comments and review history too.
+- **Deleting a user who has worked on content explains why it can't.** It failed with an error; now it says to take
+  away the account's roles instead.
 - **What you type is saved, however fast you save.** Text typed just before **Save**, Ctrl-S or **Publish** could be
   left out while the page said it was saved. Every field now hands over its text before the form is read and when you
   leave the field, in entries, terms, globals, assets and menu items. Text typed while a save is running stays marked

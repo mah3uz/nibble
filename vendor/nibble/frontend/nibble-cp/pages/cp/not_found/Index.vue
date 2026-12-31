@@ -25,7 +25,7 @@ const suggest = (path: string) => router.visit(`/cp/redirects?from=${encodeURICo
       <template #cell-path="{ value }">
         <span class="font-mono">{{ value }}</span>
       </template>
-      <template #cell-controls="{ row }">
+      <template #row-actions="{ row }">
         <div class="flex justify-end gap-2">
           <Button variant="outline" size="sm" @click="suggest(row.path as string)">Add redirect</Button>
           <Button variant="ghost" size="sm" @click="router.delete(`/cp/404s/${row.id}`)">Dismiss</Button>

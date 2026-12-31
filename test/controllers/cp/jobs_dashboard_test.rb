@@ -123,4 +123,27 @@ class Nibble::Cp::JobsDashboardTest < ActionDispatch::IntegrationTest
     post "/cp/utilities/jobs/#{failure.id}/retry"
     assert SolidQueue::FailedExecution.exists?(failure.id)
   end
+
+  test "after an outage every failed job is retried, or discarded, at once" do
+    with_queue_tables
+    jobs = Array.new(2) { enqueue("Nibble::Jobs::DeliverWebhook", "deliveries").tap { |job| fail(job) } }
+
+    post "/cp/actions", params: { resource: "jobs", handle: "retry_all" }
+    assert_equal "2 jobs queued to run again.", flash[:notice]
+    assert_equal jobs.map(&:id).sort, SolidQueue::ReadyExecution.pluck(:job_id).sort
+
+    jobs.each { |job| fail(job) }
+    post "/cp/actions", params: { resource: "jobs", handle: "discard_all" }
+    assert_equal 0, SolidQueue::Job.count
+  end
+
+  test "retrying every failed job needs the same permission as the screen" do
+    with_queue_tables
+    fail(enqueue("Nibble::Jobs::DeliverWebhook", "deliveries"))
+    sign_in_as users(:author)
+
+    post "/cp/actions", params: { resource: "jobs", handle: "discard_all" }
+    assert_response :forbidden
+    assert_equal 1, SolidQueue::FailedExecution.count
+  end
 end

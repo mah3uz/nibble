@@ -1,7 +1,7 @@
 module Nibble
   class Lifecycle
     class Assets < Handler
-      ACTIONS = %w[create save replace trash restore].freeze
+      ACTIONS = %w[create save replace trash restore purge].freeze
 
       def create
         invalid!(:blob, "is required") unless record.blob
@@ -33,6 +33,7 @@ module Nibble
       end
 
       def trash = trash_record!
+      def purge = purge_record!
 
       def restore
         invalid!(:base, "This asset isn't in the trash.") unless record.trashed?

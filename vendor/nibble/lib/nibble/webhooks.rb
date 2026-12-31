@@ -9,6 +9,7 @@ module Nibble
       "record.unpublished" => "Unpublished",
       "record.trashed" => "Trashed",
       "record.restored" => "Restored",
+      "record.deleted" => "Deleted for good",
       "record.moved" => "Moved",
       "workflow.transitioned" => "Workflow status changed",
       "form.submitted" => "Form submitted"

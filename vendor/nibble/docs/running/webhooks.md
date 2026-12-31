@@ -51,6 +51,7 @@ status, or why not. A test is tried once, is never retried, and does not count t
 | `record.unpublished` | one is taken down |
 | `record.trashed` | one is moved to the trash |
 | `record.restored` | one is brought back from the trash |
+| `record.deleted` | one is deleted for good, by hand or when the trash is emptied on schedule |
 | `record.moved` | one is moved in its tree |
 | `record.*` | any of the above |
 | `workflow.transitioned` | a collection's workflow status changes |

@@ -1,7 +1,7 @@
 module Nibble
   class Lifecycle
     class Entries < Handler
-      ACTIONS = %w[create save publish unpublish submit approve reject trash restore revert discard_draft go_live expire move assign_terms replace_asset].freeze
+      ACTIONS = %w[create save publish unpublish submit approve reject trash restore purge revert discard_draft go_live expire move assign_terms replace_asset].freeze
       PUBLISHABLE = { "simple" => nil, "review" => %w[approved scheduled] }.freeze
 
       def initialize(...)
@@ -162,6 +162,8 @@ module Nibble
         transition!(from, record.status)
         emit("record.restored")
       end
+
+      def purge = purge_record!
 
       def discard_draft
         invalid!(:base, "There is no draft to discard.") unless record.draft

@@ -64,7 +64,8 @@ schedule. **Jobs** shows that queue.
   each and how long the oldest has waited. Work that waits a long time means no worker is running.
 - **In progress** and **Scheduled**: what is running now, and what is waiting for its time.
 - **Failed jobs.** Each shows the job, the error and where it failed. **Retry** queues it again, which is right
-  once you have fixed what made it fail; **Discard** deletes it, which is right when it no longer matters. The latest 50
+  once you have fixed what made it fail; **Discard** deletes it, which is right when it no longer matters.
+  **Retry all** and **Discard all** do the same to every failed job, after an outage for example. The latest 50
   are shown.
 - **Recurring.** The jobs that run on a clock, and when each last ran:
 

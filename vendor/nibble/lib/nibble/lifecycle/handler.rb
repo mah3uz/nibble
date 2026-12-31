@@ -77,6 +77,18 @@ module Nibble
         record.save!(validate: false)
         emit("record.trashed")
       end
+
+      def purge_record!
+        invalid!(:base, "Move this to the trash first.") unless record.trashed?
+
+        %w[origin_id parent_id].select { |column| record.has_attribute?(column) }
+          .each { |column| record.class.where(column => record.id).update_all(column => nil) }
+        Records::Relation.where(target_type: record.record_type, target_id: record.id).delete_all
+        Records::Comment.where(subject_type: record.record_type, subject_id: record.id).delete_all
+        Records::WorkflowTransition.where(record_type: record.record_type, record_id: record.id).delete_all
+        record.destroy!
+        emit("record.deleted")
+      end
     end
   end
 end

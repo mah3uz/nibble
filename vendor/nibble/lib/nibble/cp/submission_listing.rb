@@ -88,7 +88,7 @@ module Nibble
 
       def row(record)
         cells = columns.to_h { |column| [ column["handle"], cell(record, column["handle"]) ] }
-        cells.merge("id" => record.id, "actions" => row_actions, "edit_url" => "/cp/forms/#{form.handle}/submissions/#{record.id}",
+        cells.merge("id" => record.id, "actions" => row_actions(record), "edit_url" => "/cp/forms/#{form.handle}/submissions/#{record.id}",
                     "unread" => !record.read?, "handled" => record.handled?)
       end
 
@@ -104,7 +104,9 @@ module Nibble
 
       def csv_value(value) = value.is_a?(Array) ? value.join(", ") : value
 
-      def row_actions = (can_edit? ? %w[mark_handled mark_new mark_unread] : []) + (can_delete? ? [ "delete" ] : [])
+      def row_actions(record)
+        [ *(%w[mark_handled mark_new mark_unread] if can_edit?), *("not_spam" if can_edit? && record.status == "spam"), *("delete" if can_delete?) ]
+      end
 
       def can_edit? = Access.can?(user, "forms.#{form.handle}.edit")
 
@@ -113,7 +115,9 @@ module Nibble
       def actions
         handling = can_edit? ? [ { "handle" => "mark_handled", "label" => "Mark handled", "bulk" => true, "fields" => [] },
                                  { "handle" => "mark_new", "label" => "Mark not handled", "bulk" => true, "fields" => [] },
-                                 { "handle" => "mark_unread", "label" => "Mark unread", "bulk" => true, "fields" => [] } ] : []
+                                 { "handle" => "mark_unread", "label" => "Mark unread", "bulk" => true, "fields" => [] },
+                                 { "handle" => "not_spam", "label" => "Not spam", "bulk" => true, "fields" => [],
+                                   "confirm" => "Mark {count} selected as not spam and send them on?" } ] : []
         return handling unless can_delete?
 
         handling + [ { "handle" => "delete", "label" => "Delete", "confirm" => "Delete {count} submissions and their files?", "dangerous" => true,

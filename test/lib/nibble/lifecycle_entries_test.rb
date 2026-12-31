@@ -236,6 +236,30 @@ class Nibble::LifecycleEntriesTest < ActiveSupport::TestCase
     assert Entry.exists?(recent.id)
   end
 
+  test "deleting for good lets go of everything that points at the entry, and is audited" do
+    parent = create_entry("docs", { "title" => "Parent" })
+    child = create_entry("docs", { "title" => "Child", "parent_id" => parent.id })
+    translation = create_entry("docs", { "title" => "Translation" })
+    translation.update_columns(origin_id: parent.id)
+    Nibble::Records::Comment.create!(subject_type: "entry", subject_id: parent.id, author_id: users(:editor).id, body: "Check this")
+    lifecycle(child, :trash)
+    lifecycle(parent, :trash)
+
+    assert lifecycle(parent, :purge).ok?
+    assert_not Entry.exists?(parent.id)
+    assert_nil child.reload.parent_id
+    assert_nil translation.reload.origin_id
+    assert_not Nibble::Records::Comment.exists?(subject_type: "entry", subject_id: parent.id)
+    assert Nibble::Records::AuditEntry.exists?(action: "record.deleted", subject_type: "entry", subject_id: parent.id)
+  end
+
+  test "only what is in the trash can be deleted for good" do
+    entry = create_entry("articles", { "title" => "Live" })
+
+    assert lifecycle(entry, :purge).invalid?
+    assert Entry.exists?(entry.id)
+  end
+
   test "relations reflect the live content, including values nested in sets" do
     tag = create_term("Ruby")
     target = create_entry("articles", { "title" => "Target" })

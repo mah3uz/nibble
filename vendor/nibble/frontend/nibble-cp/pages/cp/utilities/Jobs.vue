@@ -2,6 +2,7 @@
 import { formatLocale } from '@/lib/format'
 import { router } from '@inertiajs/vue3'
 import { ref } from 'vue'
+import { useActions } from '@/components/cp/actions/useActions'
 import CpPanel from '@/components/cp/page/CpPanel.vue'
 import PageHeader from '@/components/cp/page/PageHeader.vue'
 import { Button } from '@/components/ui/button'
@@ -41,6 +42,10 @@ const expanded = ref<number | null>(null)
 
 const date = (value: string) =>
   new Date(value).toLocaleString(formatLocale(), { dateStyle: 'medium', timeStyle: 'short' })
+
+const { run } = useActions(() => 'jobs')
+const all = (handle: string, label: string, dangerous: boolean) =>
+  run({ handle, label, confirm: `${label} failed jobs?`, dangerous, bulk: false, fields: [] }, [])
 
 const retry = (job: Failed) => router.post(`/cp/utilities/jobs/${job.id}/retry`, {}, { preserveScroll: true })
 
@@ -86,6 +91,10 @@ useBreadcrumbs([{ label: 'Utilities', url: '/cp/utilities' }, { label: 'Jobs' }]
       </CpPanel>
 
       <CpPanel :title="`Failed (${jobs.failed.length})`" flush>
+        <template v-if="jobs.failed.length > 1" #actions>
+          <Button size="sm" variant="outline" @click="all('retry_all', 'Retry all', false)">Retry all</Button>
+          <Button size="sm" variant="outline" @click="all('discard_all', 'Discard all', true)">Discard all</Button>
+        </template>
         <div class="text-sm">
           <p v-if="!jobs.failed.length" class="px-4.5 py-4 text-gray-500">Nothing has failed.</p>
           <div

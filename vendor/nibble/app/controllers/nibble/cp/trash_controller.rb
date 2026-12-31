@@ -7,36 +7,23 @@ module Nibble
         render inertia: "cp/trash/Index", props: { listing: listing.props, empty: listing.empty? }
       end
 
-      def restore
-        record = find_record
-        authorize!(ability(record, "delete"), record)
-        result = Nibble::Lifecycle.call(record, :restore, {}, actor: Nibble::Current.user)
-        return redirect_to(cp_trash_index_path, alert: result.errors.values.flatten.first) unless result.ok?
-
-        redirect_to cp_trash_index_path, notice: "Restored."
-      end
-
-      def purge
-        record = find_record
-        authorize!(ability(record, "delete"), record)
-        Nibble::Records::Relation.where(target_type: record.record_type, target_id: record.id).delete_all
-        record.destroy!
-        redirect_to cp_trash_index_path, notice: "Deleted for good."
-      end
+      def restore = act(:restore, "Restored.")
+      def purge = act(:purge, "Deleted for good.")
 
       private
 
-      def find_record
-        type, id = params[:id].split("-", 2)
-        Nibble::Records.model(type).find(id)
+      def act(action, notice)
+        result = Nibble::Lifecycle.call(find_record, action, actor: Nibble::Current.user)
+        raise NotAuthorized if result.forbidden?
+
+        redirect_back_or_to cp_trash_index_path, **(result.ok? ? { notice: } : { alert: result.errors.values.flatten.first })
       end
 
-      def ability(record, action)
-        case record
-        when Nibble::Records::Entry then "entries.#{record.collection}.#{action}"
-        when Nibble::Records::Term then "terms.#{record.taxonomy}.#{action}"
-        else "assets.#{action}"
-        end
+      def find_record
+        type, id = params[:id].split("-", 2)
+        raise ActiveRecord::RecordNotFound unless %w[entry term asset].include?(type)
+
+        Nibble::Records.model(type).where.not(deleted_at: nil).find(id)
       end
     end
   end

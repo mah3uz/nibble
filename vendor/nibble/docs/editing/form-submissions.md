@@ -88,6 +88,8 @@ If a real person was caught, open their submission and choose **Not spam**, then
 submission, and its emails and deliveries are sent then, as they would have been at first. Spam is deleted after a
 while, 30 days unless the site says otherwise, so look now and then.
 
+To clear up several at once, tick them in the **Spam** tab and choose **Not spam** from the bar at the bottom.
+
 ## 5. How long they are kept
 
 Submissions are deleted on a schedule the site sets, so a contact form does not quietly collect people's details for

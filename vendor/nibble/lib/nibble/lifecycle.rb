@@ -52,7 +52,7 @@ module Nibble
           return result(:forbidden, record, errors: { "base" => [ denial ] })
         end
 
-        if record.trashed? && action != "restore"
+        if record.trashed? && %w[restore purge].exclude?(action)
           return result(:invalid, record, errors: { "base" => [ "This is in the trash; restore it first." ] })
         end
         if (veto = guards[action].lazy.filter_map { |guard| guard.call(record, attrs, principal.user) }.first)

@@ -1,7 +1,7 @@
 module Nibble
   class Lifecycle
     class Terms < Handler
-      ACTIONS = %w[create save trash restore revert replace_asset].freeze
+      ACTIONS = %w[create save trash restore purge revert replace_asset].freeze
 
       def create
         taxonomy = record.taxonomy_item or invalid!(:taxonomy, "isn't in the schema")
@@ -33,6 +33,7 @@ module Nibble
       end
 
       def trash = trash_record!
+      def purge = purge_record!
 
       def restore
         invalid!(:base, "This term isn't in the trash.") unless record.trashed?

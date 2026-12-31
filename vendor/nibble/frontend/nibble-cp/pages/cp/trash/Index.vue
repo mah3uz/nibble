@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3'
 import CpIcon from '@/components/cp/icons/CpIcon.vue'
+import { useActions } from '@/components/cp/actions/useActions'
 import CpListing from '@/components/cp/listing/CpListing.vue'
 import type { ListingProps } from '@/components/cp/listing/types'
 import PageHeader from '@/components/cp/page/PageHeader.vue'
@@ -10,9 +11,16 @@ import { useConfirm } from '@/lib/confirm'
 
 type TrashRow = { key: string; title: string | null; referrers: number }
 
-defineProps<{ listing: ListingProps; empty: boolean }>()
+const props = defineProps<{ listing: ListingProps; empty: boolean }>()
 const confirm = useConfirm()
+const { run } = useActions(() => props.listing.handle)
 useBreadcrumbs([{ label: 'Trash' }])
+
+function emptyTrash() {
+  const { label, pagination } = props.listing
+  const confirm = `Delete all ${label} (${pagination.total}) for good? This can't be undone.`
+  run({ handle: 'empty', label: 'Delete for good', confirm, dangerous: true, bulk: false, fields: [] }, [])
+}
 
 async function purge(row: TrashRow) {
   const ok = await confirm({
@@ -40,7 +48,11 @@ async function purge(row: TrashRow) {
     </div>
 
     <template v-else>
-      <PageHeader title="Trash" icon="trash" />
+      <PageHeader title="Trash" icon="trash">
+        <template #actions>
+          <Button v-if="listing.pagination.total" variant="outline" @click="emptyTrash">Empty trash</Button>
+        </template>
+      </PageHeader>
       <CpListing :listing="listing" :exportable="false">
         <template #cell-title="{ row }">
           <span class="font-medium">{{ (row.title as string | null) ?? 'Untitled' }}</span>
@@ -51,7 +63,7 @@ async function purge(row: TrashRow) {
         <template #cell-group="{ value }">
           <span class="text-sm text-gray-600 capitalize dark:text-gray-400">{{ value }}</span>
         </template>
-        <template #cell-controls="{ row }">
+        <template #row-actions="{ row }">
           <div class="flex justify-end gap-2">
             <Button variant="outline" size="sm" @click="router.post(`/cp/trash/${row.key}/restore`)">Restore</Button>
             <Button variant="ghost" size="sm" class="text-destructive" @click="purge(row as unknown as TrashRow)">

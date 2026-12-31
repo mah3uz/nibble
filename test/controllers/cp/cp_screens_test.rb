@@ -90,6 +90,59 @@ class Nibble::Cp::CpScreensTest < ActionDispatch::IntegrationTest
     assert_not Nibble::Records::Entry.exists?(entry.id)
   end
 
+  test "a live record can't be deleted for good by naming it in a trash address" do
+    entry = create_entry("articles", { "title" => "Live" })
+
+    delete "/cp/trash/entry-#{entry.id}/purge"
+    assert_response :not_found
+    post "/cp/actions", params: { resource: "trash.entries", handle: "purge", ids: [ entry.id ] }
+    assert_response :not_found
+    assert Nibble::Records::Entry.exists?(entry.id)
+  end
+
+  test "a page and the pages under it are restored together, the page first" do
+    parent = create_entry("docs", { "title" => "Parent" })
+    child = create_entry("docs", { "title" => "Child", "parent_id" => parent.id })
+    [ child, parent ].each { |entry| lifecycle(entry, :trash) }
+
+    post "/cp/actions", params: { resource: "trash.entries", handle: "restore", ids: [ child.id, parent.id ] }
+    assert_equal "2 entries restored.", flash[:notice]
+    assert_equal [ false, false ], [ parent, child ].map { |entry| entry.reload.trashed? }
+  end
+
+  test "what can't be restored is named, and the rest is restored" do
+    taken = create_entry("articles", { "title" => "Taken", "slug" => "taken" })
+    lifecycle(taken, :trash)
+    create_entry("articles", { "title" => "New owner", "slug" => "taken" })
+    free = create_entry("articles", { "title" => "Free" })
+    lifecycle(free, :trash)
+
+    post "/cp/actions", params: { resource: "trash.entries", handle: "restore", ids: [ taken.id, free.id ] }
+    assert_equal "1 of 2 entries restored.", flash[:notice]
+    assert_match(/\ATaken: /, flash[:alert])
+    assert taken.reload.trashed?
+    assert_not free.reload.trashed?
+  end
+
+  test "emptying the trash deletes every item of the kind shown and leaves the other kinds" do
+    entries = 30.times.map { |n| create_entry("articles", { "title" => "Gone #{n}" }) }
+    term = create_term("Tag gone")
+    [ *entries, term ].each { |record| lifecycle(record, :trash) }
+    kept = create_entry("articles", { "title" => "Kept" })
+
+    post "/cp/actions", params: { resource: "trash.entries", handle: "empty" }
+    assert_equal "30 entries deleted for good.", flash[:notice]
+    assert_equal [ kept.id ], Nibble::Records::Entry.where(collection: "articles").ids
+    assert term.reload.trashed?
+  end
+
+  test "deleting the last page of the trash shows the page before it, not an empty one" do
+    26.times { |n| lifecycle(create_entry("articles", { "title" => "Gone #{n}" }), :trash) }
+
+    get "/cp/trash", params: { page: 3 }
+    assert_equal [ 2, 1 ], [ props.dig("listing", "pagination", "page"), props.dig("listing", "rows").size ]
+  end
+
   test "a deleted page beyond the first screen of the trash is still reachable, one kind at a time" do
     entries = 30.times.map { |n| create_entry("articles", { "title" => "Gone #{n}" }) }
     entries.each { |entry| lifecycle(entry, :trash) }
@@ -113,6 +166,15 @@ class Nibble::Cp::CpScreensTest < ActionDispatch::IntegrationTest
     get "/cp/trash", params: { kind: "terms" }
     assert_equal [ term.title ], props.dig("listing", "rows").map { |row| row["title"] }
     assert_equal [ "terms" ], [ props.dig("listing", "filters", 0, "value") ]
+  end
+
+  test "missing pages are dismissed together" do
+    3.times { |n| Nibble::Records::NotFound.record("/missing-#{n}") }
+    keep, *rest = Nibble::Records::NotFound.order(:path).to_a
+
+    post "/cp/actions", params: { resource: "not_found", handle: "dismiss", ids: rest.map(&:id) }
+    assert_equal "2 missing pages dismissed.", flash[:notice]
+    assert_equal [ keep ], Nibble::Records::NotFound.all.to_a
   end
 
   test "the 404 monitor pages past the first screen and finds a path by search" do

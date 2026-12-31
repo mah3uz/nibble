@@ -61,6 +61,10 @@ needs, but not to publish — and the founders are **Viewers**.
 
 A person can hold more than one role; they can do whatever any of them allows.
 
+Tick several people under **Users** to give them a role or delete them together. Your own account is always left out,
+and only an administrator can change an administrator. An account that has worked on content can't be deleted, because
+its history names it: take away its roles instead, and it can do nothing.
+
 ## 3. Roles of your own
 
 Open **Roles** and every ability is a checkbox, grouped by what it touches — each collection, each taxonomy, assets,

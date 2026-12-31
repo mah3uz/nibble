@@ -127,4 +127,19 @@ class Nibble::Cp::FormNotSpamTest < ActionDispatch::IntegrationTest
     assert_equal "spam", submission.reload.status
     assert_not_requested :post, CRM
   end
+
+  test "several wrongly caught enquiries are marked as not spam and sent on together" do
+    2.times { |n| caught(VALUES.merge(email: "ada#{n}@example.test")) }
+
+    get "/cp/forms/callback", params: { status: "spam" }
+    assert(page["props"]["listing"]["rows"].all? { |row| row["actions"].include?("not_spam") })
+
+    post "/cp/actions", params: { resource: "forms.callback", handle: "not_spam", ids: Submission.ids }
+    assert_equal "2 submissions marked as not spam and sent on.", flash[:notice]
+    assert_equal 0, Submission.where(status: "spam").count
+    assert_requested :post, CRM, times: 2
+
+    get "/cp/forms/callback"
+    assert(page["props"]["listing"]["rows"].none? { |row| row["actions"].include?("not_spam") })
+  end
 end

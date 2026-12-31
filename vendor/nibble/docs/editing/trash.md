@@ -15,6 +15,7 @@ After reading this guide, you will know:
 - Where deleted things wait.
 - How to restore one.
 - How to delete one for good.
+- How to restore or delete many at once.
 - How long the trash keeps things.
 
 ## 1. Open the trash
@@ -36,12 +37,21 @@ Choose **Delete** on its row. Nibble asks you to confirm with **Delete for good*
 > [!CAUTION]
 > Deleting for good cannot be undone.
 
-## 4. How long it waits
+## 4. Several at once
+
+Tick the items, or the box at the top for the whole page, then choose **Restore** or **Delete for good** from the bar at
+the bottom. Nibble asks once, however many you ticked. If some can't be restored, because another page has taken
+their address for example, it names them and restores the rest.
+
+**Empty trash**, at the top, deletes everything of the **Kind** shown, on every page of the list. The other kinds stay.
+Only items you are allowed to delete are listed, so nothing else is touched.
+
+## 5. How long it waits
 
 The trash is emptied 30 days after an item was deleted, unless your site says otherwise. Restore anything you want to
 keep before then.
 
-## 5. Put something in the trash
+## 6. Put something in the trash
 
 - A page or label: choose **Trash** at the top of its editor. See [Entries](entries.md#5-deleting-and-restoring).
 - A file: see [Assets](assets.md#6-before-you-delete).

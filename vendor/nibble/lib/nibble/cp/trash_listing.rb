@@ -5,8 +5,12 @@ module Nibble
       COLUMNS = [
         { "handle" => "title", "label" => "Title", "sortable" => false, "visible" => true, "type" => "text" },
         { "handle" => "group", "label" => "Type", "sortable" => false, "visible" => true, "type" => "text" },
-        { "handle" => "deleted_at", "label" => "Deleted", "sortable" => false, "visible" => true, "type" => "date" },
-        { "handle" => "controls", "label" => "", "sortable" => false, "visible" => true, "type" => "text" }
+        { "handle" => "deleted_at", "label" => "Deleted", "sortable" => false, "visible" => true, "type" => "date" }
+      ].freeze
+      ACTIONS = [
+        { "handle" => "restore", "label" => "Restore", "confirm" => nil, "dangerous" => false, "bulk" => true, "fields" => [] },
+        { "handle" => "purge", "label" => "Delete for good", "confirm" => "Delete {count} selected for good? This can't be undone.",
+          "dangerous" => true, "bulk" => true, "fields" => [] }
       ].freeze
 
       attr_reader :user, :params
@@ -21,9 +25,11 @@ module Nibble
       def props
         relation = scope(kind)
         total = relation.count
+        pages = [ (total / per_page.to_f).ceil, 1 ].max
+        page = params[:page].to_i.clamp(1, pages)
         records = relation.order(deleted_at: :desc, id: :desc).offset((page - 1) * per_page).limit(per_page).to_a
         {
-          "handle" => "trash",
+          "handle" => "trash.#{kind}",
           "preference_key" => "trash",
           "label" => "deleted #{kind}",
           "rows" => records.map { |record| row(record) },
@@ -33,11 +39,20 @@ module Nibble
           "search" => { "enabled" => false, "placeholder" => "", "value" => "" },
           "sort" => { "column" => "deleted_at", "direction" => "desc", "disabled_reason" => nil },
           "pagination" => { "page" => page, "per_page" => per_page, "total" => total,
-                            "pages" => [ (total / per_page.to_f).ceil, 1 ].max, "per_page_options" => Listing::PER_PAGE_OPTIONS },
-          "actions" => [],
+                            "pages" => pages, "per_page_options" => Listing::PER_PAGE_OPTIONS },
+          "actions" => ACTIONS.map(&:dup),
           "presets" => [],
           "create" => nil
         }
+      end
+
+      def scope(name)
+        case name
+        when "entries" then entries
+        when "terms" then terms
+        when "assets" then assets
+        else raise ActiveRecord::RecordNotFound
+        end
       end
 
       private
@@ -46,14 +61,6 @@ module Nibble
       # One kind shows at a time; with none chosen it is the first that has anything, entries first.
       def kind
         @kind ||= KINDS.include?(params[:kind]) ? params[:kind] : (KINDS.find { |name| scope(name).exists? } || KINDS.first)
-      end
-
-      def scope(name)
-        case name
-        when "entries" then entries
-        when "terms" then terms
-        else assets
-        end
       end
 
       def entries
@@ -86,10 +93,8 @@ module Nibble
 
       def item(record, type, group, title, uri)
         { "id" => record.id, "key" => "#{type}-#{record.id}", "type" => type, "group" => group, "title" => title, "uri" => uri,
-          "deleted_at" => record.deleted_at.utc.iso8601, "referrers" => record.referrers.size, "actions" => [], "edit_url" => nil }
+          "deleted_at" => record.deleted_at.utc.iso8601, "referrers" => record.referrers.size, "actions" => ACTIONS.pluck("handle"), "edit_url" => nil }
       end
-
-      def page = [ params[:page].to_i, 1 ].max
 
       def per_page
         requested = params[:per_page].to_i

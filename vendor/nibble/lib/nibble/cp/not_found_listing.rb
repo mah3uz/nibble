@@ -4,8 +4,7 @@ module Nibble
       COLUMNS = [
         { "handle" => "path", "label" => "Path", "sortable" => false, "visible" => true, "type" => "text" },
         { "handle" => "hits", "label" => "Hits", "sortable" => true, "visible" => true, "type" => "number" },
-        { "handle" => "last_seen_at", "label" => "Last seen", "sortable" => true, "visible" => true, "type" => "date" },
-        { "handle" => "controls", "label" => "", "sortable" => false, "visible" => true, "type" => "text" }
+        { "handle" => "last_seen_at", "label" => "Last seen", "sortable" => true, "visible" => true, "type" => "date" }
       ].freeze
       SORTABLE = %w[hits last_seen_at].freeze
 
@@ -33,7 +32,7 @@ module Nibble
           "sort" => { "column" => sort_column, "direction" => sort_direction, "disabled_reason" => nil },
           "pagination" => { "page" => page, "per_page" => per_page, "total" => total,
                             "pages" => [ (total / per_page.to_f).ceil, 1 ].max, "per_page_options" => Listing::PER_PAGE_OPTIONS },
-          "actions" => [],
+          "actions" => [ { "handle" => "dismiss", "label" => "Dismiss", "confirm" => nil, "dangerous" => false, "bulk" => true, "fields" => [] } ],
           "presets" => [],
           "create" => nil
         }
@@ -51,7 +50,7 @@ module Nibble
 
       def row(record)
         { "id" => record.id, "path" => record.path, "hits" => record.hits, "referrer" => record.referrer,
-          "last_seen_at" => record.last_seen_at.utc.iso8601, "actions" => [], "edit_url" => nil }
+          "last_seen_at" => record.last_seen_at.utc.iso8601, "actions" => [ "dismiss" ], "edit_url" => nil }
       end
 
       def sort_column = SORTABLE.include?(params[:sort]) ? params[:sort] : "hits"

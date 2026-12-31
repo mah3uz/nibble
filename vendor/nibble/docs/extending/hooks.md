@@ -81,7 +81,7 @@ end
 |---|---|
 | `record.created`, `record.saved` | an entry, term, global or menu is created or saved |
 | `record.published`, `record.scheduled`, `record.unpublished` | publishing |
-| `record.trashed`, `record.restored`, `record.moved` | the trash, and the tree |
+| `record.trashed`, `record.restored`, `record.deleted`, `record.moved` | the trash, deleting for good, and the tree |
 | `workflow.transitioned` | review moved an entry on |
 | `form.submitted` | a form was submitted |
 
