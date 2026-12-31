@@ -198,10 +198,11 @@ class NibbleSiteTest < ActionDispatch::IntegrationTest
   end
 
   test "the 404 view receives the queries its sidecar declares" do
-    dir = Nibble.config.theme_path.join("views/errors")
-    created = !dir.exist?
-    sidecar = dir.join("404.yml")
-    FileUtils.mkdir_p(dir)
+    themes = Pathname(Dir.mktmpdir("nibble-errors"))
+    FileUtils.cp_r(Nibble.config.theme_path, themes.join("starter"))
+    use_nibble_starter(themes_path: themes)
+    sidecar = themes.join("starter/views/errors/404.yml")
+    sidecar.dirname.mkpath
     sidecar.write("recent:\n  from: entries:posts\n  limit: 2\n")
     get "/no-such-page"
 
@@ -209,8 +210,7 @@ class NibbleSiteTest < ActionDispatch::IntegrationTest
     assert_equal 2, page_props["props"]["recent"].size
     assert page_props["props"]["seo"]
   ensure
-    sidecar&.delete if sidecar&.exist?
-    dir.rmdir if created
+    FileUtils.rm_rf(themes) if themes
   end
 
   test "a render failure falls back to the theme's 500 page and is never cached" do
