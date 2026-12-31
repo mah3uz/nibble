@@ -35,7 +35,7 @@ module Nibble
         if importing
           @upload.start("importing")
         elsif %w[matching checked].include?(@upload.state["stage"])
-          mapping = params.fetch(:mapping, {}).permit!.to_h.compact_blank
+          mapping = params.fetch(:mapping, {}).permit(*@upload.state["headers"].each_index.map(&:to_s)).to_h.compact_blank
           @upload.start("checking", "mapping" => mapping, "key" => params[:key].to_s, "report" => nil)
         end
         redirect_to cp_import_path(@upload.token)
