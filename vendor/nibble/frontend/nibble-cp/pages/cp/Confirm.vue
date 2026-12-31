@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { router } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import CpIcon from '@/components/cp/icons/CpIcon.vue'
@@ -21,6 +22,7 @@ async function submit() {
 
 <template>
   <div class="mx-auto max-w-md pt-8">
+    <TabTitle title="Confirm your password" />
     <div class="rounded-2xl bg-gray-150 p-1.75 shadow-ui-xl dark:bg-gray-950/35">
       <form
         class="rounded-xl bg-white p-4 shadow-ui-md ring ring-gray-200 dark:bg-gray-850 dark:ring-gray-700/80"

@@ -3,6 +3,8 @@ module Nibble
     class NotAuthorized < StandardError; end
 
     class BaseController < Nibble::ApplicationController
+      include Nibble::NamesSite
+
       inertia_config(layout: "nibble/cp")
       rescue_from NotAuthorized, with: :deny_access
       rescue_from ActiveRecord::RecordNotFound, with: :render_not_found

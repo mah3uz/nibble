@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" class="h-full<%= " dark" if cp_theme == "dark" %>">
   <head>
-    <title>Nibble</title>
+    <% ssr_head = inertia_ssr_head %>
+    <% if ssr_head.blank? %><title data-inertia=""><%= Nibble.site_name %></title><% end %>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <% if cp_theme == "system" %>
@@ -15,7 +16,7 @@
     <%= vite_stylesheet_tag "cp" %>
     <%= vite_client_tag %>
     <%= vite_typescript_tag "inertia" %>
-    <%= inertia_ssr_head %>
+    <%= ssr_head %>
   </head>
   <body class="h-full">
     <%= yield %>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { router } from '@inertiajs/vue3'
 import { onBeforeUnmount, onMounted, nextTick } from 'vue'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -67,6 +68,7 @@ onBeforeUnmount(stopWatchingNavigation)
 </script>
 
 <template>
+  <TabTitle />
   <div v-if="panel" class="min-h-svh bg-content-bg px-4 pb-6 sm:px-6">
     <main><slot /></main>
     <Toaster rich-colors />

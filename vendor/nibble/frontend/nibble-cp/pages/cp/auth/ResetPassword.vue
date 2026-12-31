@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { useForm } from '@inertiajs/vue3'
 import { CircleAlert } from '@lucide/vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -15,6 +16,7 @@ const form = useForm({ password: '', password_confirmation: '' })
 
 <template>
   <Card>
+    <TabTitle title="Choose a new password" />
     <CardHeader><CardTitle>Choose a new password</CardTitle></CardHeader>
     <CardContent>
       <form class="space-y-4" @submit.prevent="form.put(`/cp/passwords/${token}`)">

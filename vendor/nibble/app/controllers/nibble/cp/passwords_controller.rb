@@ -2,6 +2,8 @@
 module Nibble
   module Cp
     class PasswordsController < Nibble::ApplicationController
+      include Nibble::NamesSite
+
       layout "nibble/cp"
       allow_unauthenticated_access
       before_action :set_user_by_token, only: %i[ edit update ]

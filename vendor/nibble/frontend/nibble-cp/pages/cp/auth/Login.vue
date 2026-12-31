@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import { CircleAlert } from '@lucide/vue'
 import { ref } from 'vue'
@@ -29,6 +30,7 @@ const form = useForm({ email_address: '', password: '' })
 
 <template>
   <Card>
+    <TabTitle title="Sign in" />
     <CardHeader>
       <CardTitle>Sign in</CardTitle>
       <CardDescription>Sign in with your email and password.</CardDescription>

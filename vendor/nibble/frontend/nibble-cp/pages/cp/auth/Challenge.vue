@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { useForm } from '@inertiajs/vue3'
 import { CircleAlert } from '@lucide/vue'
 import { ref } from 'vue'
@@ -28,6 +29,7 @@ const form = useForm({ code: '' })
 
 <template>
   <Card>
+    <TabTitle title="Two-factor authentication" />
     <CardHeader>
       <CardTitle>Two-factor authentication</CardTitle>
       <CardDescription>

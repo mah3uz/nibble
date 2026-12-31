@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { useForm } from '@inertiajs/vue3'
 import { CircleAlert } from '@lucide/vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -15,6 +16,7 @@ const form = useForm({ email_address: '' })
 
 <template>
   <Card>
+    <TabTitle title="Reset your password" />
     <CardHeader>
       <CardTitle>Reset your password</CardTitle>
       <CardDescription>We'll email you a reset link.</CardDescription>

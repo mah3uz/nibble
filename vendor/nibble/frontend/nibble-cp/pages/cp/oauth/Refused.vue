@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { Link } from '@inertiajs/vue3'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -7,6 +8,7 @@ defineProps<{ message: string }>()
 
 <template>
   <Card>
+    <TabTitle title="Can't connect this app" />
     <CardHeader>
       <CardTitle>Can't connect this app</CardTitle>
       <CardDescription>{{ message }}</CardDescription>

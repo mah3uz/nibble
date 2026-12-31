@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 defineProps<{ approved: boolean; name?: string }>()
@@ -6,6 +7,7 @@ defineProps<{ approved: boolean; name?: string }>()
 
 <template>
   <Card>
+    <TabTitle :title="approved ? `${name ?? 'The app'} is connected` : 'Not connected'" />
     <CardHeader>
       <CardTitle>{{ approved ? `${name ?? 'The app'} is connected` : 'Not connected' }}</CardTitle>
       <CardDescription>

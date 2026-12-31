@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import AccessChooser, { type Area, type Preset } from '@/components/cp/agents/AccessChooser.vue'
@@ -54,6 +55,7 @@ async function submit(decision: 'approve' | 'deny') {
 
 <template>
   <Card>
+    <TabTitle :title="`Connect ${title}`" />
     <CardHeader>
       <CardTitle>Connect {{ title }}</CardTitle>
       <CardDescription>It will work on {{ site }} as you, and never do more than you can.</CardDescription>

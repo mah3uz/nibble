@@ -2,6 +2,8 @@
 module Nibble
   module Cp
     class SessionsController < Nibble::ApplicationController
+      include Nibble::NamesSite
+
       layout "nibble/cp"
       PENDING_WINDOW = 10.minutes
       CODE_ATTEMPTS = 5

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TabTitle from '@/components/cp/page/TabTitle.vue'
 import { useForm } from '@inertiajs/vue3'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,6 +12,7 @@ const form = useForm({ code: props.code })
 
 <template>
   <Card>
+    <TabTitle title="Connect a device" />
     <CardHeader>
       <CardTitle>Connect a device</CardTitle>
       <CardDescription>Type the code the app is showing you.</CardDescription>

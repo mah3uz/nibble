@@ -17,6 +17,9 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 - **Content check looks at search titles.** It lists ones that name the site twice, are too long to be shown whole or are the
   same as another page's. Pages kept out of search engines are left alone.
 
+- **Control Plane tabs say which page and site they are.** A tab reads `Redirects · Tidewater`, where every one used to say
+  `Nibble`. The name is the one under **Site settings → Site**, or the site's address when that is empty.
+
 ### Fixes
 
 - **A picture's crop, rotation and flip are in content packages.** They were left out, so an imported site showed the whole
