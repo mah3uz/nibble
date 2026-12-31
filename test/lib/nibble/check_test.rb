@@ -300,6 +300,20 @@ class Nibble::CheckTest < ActiveSupport::TestCase
     assert_not(result.problems.any? { |problem| problem.message.include?("set 'hero'") })
   end
 
+  test "a set its parent block draws says so with view: false, and only that set is left out of the warning" do
+    theme_file("collections/events.yml", title: "Events", blueprints: [ "event" ])
+    points = { hero_points: { view: false, fields: [ { handle: "text", field: { type: "text" } } ] } }
+    theme_file("blueprints/collections/events/event.yml", title: "Event", tabs: { main: { sections: [ { fields: [
+      { handle: "title", field: { type: "text" } },
+      { handle: "blocks", field: { type: "replicator", sets: { hero: { fields: [ { handle: "points", field: { type: "replicator", sets: points } } ] } } } }
+    ] } ] } })
+    @themes.join("check", "theme.yml").write("name: Check\n")
+
+    warnings = check.warnings.map(&:message).join("\n")
+    assert_match "set 'hero' has no view", warnings
+    assert_no_match "hero_points", warnings
+  end
+
   test "unknown validation rules, reserved entry handles and bad references are all reported together" do
     theme_file("collections/events.yml", title: "Events", blueprints: [ "event" ])
     theme_file("blueprints/collections/events/event.yml", title: "Event", tabs: { main: { sections: [ { fields: [

@@ -491,7 +491,7 @@ module Nibble
     def nested_sets(fields)
       fields.flat_map do |field|
         fieldtype = field.fieldtype
-        own = fieldtype.respond_to?(:sets_config) ? fieldtype.sets_config.keys : []
+        own = fieldtype.respond_to?(:sets_config) ? fieldtype.sets_config.reject { |_, set| set.is_a?(Hash) && set["view"] == false }.keys : []
         own + fieldtype.nested_fields.flat_map { |nested| nested_sets(nested.all.values) }
       end
     end

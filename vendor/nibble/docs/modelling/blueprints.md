@@ -246,6 +246,7 @@ A set can also carry:
 | `preview_image` | a picture of the block for the menu, so editors choose by what it looks like — see [below](#41-a-picture-for-each-block) |
 | `badge` | a short label on the menu entry and on each block's header, such as `Needs consent` |
 | `max` | how many of this set the field may hold; the menu hides it once that many exist. `0` is no limit; to leave a set out, don't list it, or use `remove_sets` |
+| `view` | `false` says the block around it draws this set, so it needs no view of its own and `nibble:check` doesn't ask for one |
 | `library` | `true` lets editors keep one of these once and show it on many pages — see [below](#42-shared-blocks) |
 | `own` | with `library`, the fields each page keeps for itself |
 
