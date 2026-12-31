@@ -12,6 +12,8 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+## 0.27.2 — 2027-01-01 01:36 +0600
+
 ### What's new
 
 - **A page's own `description` reaches search engines.** A page with a plain-text `description` field and nothing in its SEO tab
