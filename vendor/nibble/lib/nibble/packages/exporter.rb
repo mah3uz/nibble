@@ -2,7 +2,7 @@ module Nibble
   module Packages
     class Exporter
       COLUMN_KEYS = %w[blueprint status published_at unpublish_at template position].freeze
-      ASSET_KEYS = %w[title alt caption credit focal_x focal_y focal_zoom tags].freeze
+      ASSET_KEYS = %w[title alt caption credit focal_x focal_y focal_zoom edits tags].freeze
 
       def initialize(root, collections: nil, taxonomies: nil, locales: nil, status: nil)
         @root = Pathname(root)

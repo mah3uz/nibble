@@ -2,10 +2,10 @@ module Nibble
   # What an editor would want to tidy up in what visitors see now: links that lead nowhere, pictures with no
   # description and pages search engines can't describe.
   class ContentCheck
-    KINDS = %w[link section fact picture description].freeze
+    KINDS = %w[link section fact picture title description].freeze
     STALE_AFTER = 1.day
     RUN_LIMIT = 30.minutes
-    KEY = "nibble/content_check/2".freeze
+    KEY = "nibble/content_check/3".freeze
     RUNNING_KEY = "nibble/content_check/running".freeze
     NAMED = 3
 
@@ -71,7 +71,7 @@ module Nibble
         end
       end
       each_menu { |tree, label, href| add_link(found, tree, label, href) }
-      found + undescribed_pictures(pictures) + undescribed_pages(described)
+      found + undescribed_pictures(pictures) + Titles.new(described).problems.map { |record, message| finding("title", record, "Search title", message) } + undescribed_pages(described)
     end
 
     private
@@ -132,7 +132,17 @@ module Nibble
     end
 
     def title(record)
-      record.respond_to?(:title) ? record.title.presence || "Untitled" : record.item["title"]
+      return record.item["title"] unless record.respond_to?(:title)
+
+      record.title.presence || untitled(record)
+    end
+
+    # Reviews and social posts often have no title, so their first words tell them apart.
+    def untitled(record)
+      item = record.is_a?(Records::Entry) ? record.collection_item : record.taxonomy_item
+      words = record.blueprint_fields.all.values.lazy.select { |field| %w[text textarea].include?(field.type) }
+        .filter_map { |field| record.values[field.handle].to_s.squish.presence }.first
+      [ "Untitled #{item["title"].to_s.singularize.downcase}", ("“#{words.truncate(40)}”" if words) ].compact.join(" ")
     end
 
     def ability(record)

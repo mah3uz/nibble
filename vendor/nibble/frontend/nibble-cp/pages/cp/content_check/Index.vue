@@ -11,7 +11,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { timeAgo } from '@/lib/format'
 import { usePreference } from '@/lib/preferences'
 
-type Kind = 'link' | 'section' | 'fact' | 'picture' | 'description'
+type Kind = 'link' | 'section' | 'fact' | 'picture' | 'title' | 'description'
 type Place = { title: string; field: string; url: string }
 type Problem = { message: string; places: Place[]; find: string | null; redirect: string | null }
 
@@ -30,6 +30,7 @@ const TITLES: Record<Kind, string> = {
   section: 'Missing sections',
   fact: 'Missing site settings',
   picture: 'Pictures without alt text',
+  title: 'Search titles',
   description: 'Descriptions',
 }
 
@@ -69,7 +70,7 @@ watch(
       v-if="!tabs.length"
       :icon="CircleCheck"
       :title="checked_at ? 'Nothing needs attention' : 'Checking the site…'"
-      description="Links inside the site, pictures without alt text and pages without a description show up here."
+      description="Links inside the site, pictures without alt text, and search titles and descriptions show up here."
     />
     <template v-else>
       <nav

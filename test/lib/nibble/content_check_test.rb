@@ -100,6 +100,41 @@ class Nibble::ContentCheckTest < ActiveSupport::TestCase
     assert_equal [ %w[One Two], "/gone", "/gone" ], [ problem["places"].pluck("title"), problem["find"], problem["redirect"] ]
   end
 
+  test "a link written with the live site's address is checked in a development copy too" do
+    was = Nibble.config
+    Nibble.config = Nibble::Config.new({ "theme" => was.theme, "url" => "http://localhost:3100", "production_url" => "https://live.test" }, themes_path: @nibble_themes, site_schema_path: was.site_schema_path)
+    target = article("Target")
+    article("Live", "link" => "https://live.test/gone")
+    article("Fine", "rows" => [ { "to" => "https://live.test#{target.uri}" }, { "to" => "https://other.test/gone" } ])
+
+    assert_equal [ "Live" ], found("link").pluck("title")
+  ensure
+    Nibble.config = was
+  end
+
+  test "a record without a title is told from others like it by its first words" do
+    entry = article("Gone soon", "image" => [ { "asset" => image("photo.png").id.to_s } ], "notes" => "x")
+    entry.update_columns(title: nil, data: entry.data.except("title"))
+    assert_match "Shown on Untitled article with", found("picture").sole["message"]
+
+    block = Nibble::Records::LibraryBlock.new(title: "Praise", set_handle: "quote", locale: "en")
+    assert_equal "Praise", Nibble::ContentCheck.new(pages: FakePages.new({})).send(:title, block)
+  end
+
+  test "search titles that name the site twice, run long or repeat are listed, and one that only mentions the site isn't" do
+    Nibble::Records::GlobalSet.find_or_initialize_by(handle: "site", locale: "en").tap { |set| set.data = { "name" => "TLC" } }.save!(validate: false)
+    article("Loans | TLC")
+    article("How TLC works")
+    article("Exact", "seo" => { "title" => "Reviews of TLC", "exact_title" => true })
+    article("Long", "seo" => { "title" => "a" * 61 })
+    article("Hidden", "seo" => { "title" => "a" * 61, "noindex" => true })
+    article("Same")
+    article("Other", "seo" => { "title" => "same" })
+
+    titles = found("title").map { |one| [ one["title"], one["message"][/twice|61 characters|same title as \w+/] ] }
+    assert_equal [ [ "Loans | TLC", "twice" ], [ "Long", "61 characters" ], [ "Same", "same title as Other" ], [ "Other", "same title as Same" ] ], titles
+  end
+
   test "people see only what they may open" do
     findings = [ { "ability" => "entries.articles.view" }, { "ability" => "globals.seo.edit" } ]
     users(:editor).roles.each { |role| role.update!(abilities: %w[entries.articles.*]) }

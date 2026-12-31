@@ -2,6 +2,13 @@ module Nibble
   class Seo
     def self.indexable? = Rails.env.production? && ENV["NIBBLE_BLOCK_INDEXING"].blank?
 
+    def self.full_title(title, seo, template:, site_name:)
+      base = seo["title"].presence || title.to_s
+      return base if seo["exact_title"] || site_name.blank?
+
+      (template.presence || "{title} · {site_name}").gsub("{title}", base).gsub("{site_name}", site_name)
+    end
+
     def initialize(page:, site:, kind:, url:)
       @page = page.to_h
       @values = @page["seo"].to_h
@@ -35,15 +42,7 @@ module Nibble
       Presenter.url(asset.url(Assets.preset("og") && Assets.transformable?(asset) ? "og" : nil))
     end
 
-    def title
-      base = @values["title"].presence || @page["title"].to_s
-      return base if @values["exact_title"]
-
-      template = @globals["title_template"].presence || "{title} · {site_name}"
-      return base unless @site_name
-
-      template.gsub("{title}", base).gsub("{site_name}", @site_name)
-    end
+    def title = self.class.full_title(@page["title"], @values, template: @globals["title_template"], site_name: @site_name)
 
     def description
       [ @values["description"], (@page["excerpt"] if @page["excerpt"].is_a?(String)), @globals["default_description"] ].find(&:present?)

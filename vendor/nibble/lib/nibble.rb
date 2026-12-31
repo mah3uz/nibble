@@ -64,6 +64,7 @@ module Nibble
       # One settings file serves every environment, so the environment decides the theme and the URL.
       values["theme"] = ENV["NIBBLE_THEME"].presence || values["theme"].presence || DEFAULT_THEME
       values["url"] = ENV["SITE_URL"].presence || values["url"].presence || site_url
+      values["production_url"] = Rails.application.config_for(:nibble, env: "production").to_h.stringify_keys["url"] if config_file.exist?
       values
     end
 

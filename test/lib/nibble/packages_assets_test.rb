@@ -103,4 +103,29 @@ class Nibble::PackagesAssetsTest < ActiveSupport::TestCase
 
     assert_equal %w[assets.yml assets/site/a.jpg], Dir.glob("**/*", base: into).select { |path| into.join(path).file? }.sort
   end
+
+  test "a picture's crop, turn and flip travel with it, so the other site shows the same picture" do
+    edits = { "crop" => { "x" => 0.25, "y" => 0.0, "width" => 0.5, "height" => 1.0 }, "rotate" => 90, "flip" => "horizontal" }
+    source = package(pictured("site/team.jpg").merge("assets.yml" => [ { path: "site/team.jpg", edits: } ]), assets: { "site/team.jpg" => "photo.jpg" })
+    import(source)
+    asset = Nibble::Records::Asset.kept.sole
+    assert_equal edits, asset.edits
+
+    exported = Pathname(Dir.mktmpdir("nibble-export"))
+    Nibble::Packages::Exporter.new(exported).call
+    assert_equal edits, YAML.load_file(exported.join("assets.yml")).sole["edits"]
+
+    lifecycle_result = Nibble::Lifecycle.call(asset, :save, { "edits" => {} }, actor: Nibble::Principal.system)
+    assert lifecycle_result.ok?
+    import(exported, mode: "update")
+    assert_equal edits, asset.reload.edits
+    assert_empty import(exported, mode: "update").updated
+  end
+
+  test "edits that can't be made are refused before anything is written" do
+    rows = [ { path: "a.jpg", edits: { crop: { x: 0.8, y: 0, width: 0.5, height: 1 } } }, { path: "b.jpg", edits: { rotate: 45 } }, { path: "c.jpg", edits: "none" } ]
+    errors = validate(package({ "assets.yml" => rows })).errors.join("\n")
+
+    [ /a.jpg: edits crop must stay inside/, /b.jpg: edits rotate by a quarter/, /c.jpg: edits must be a set/ ].each { |message| assert_match message, errors }
+  end
 end

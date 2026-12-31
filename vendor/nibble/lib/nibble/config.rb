@@ -26,7 +26,7 @@ module Nibble
       "outbound" => { "allowed_hosts" => [], "secrets" => [], "config" => {}, "allow_private_networks" => false }
     }.freeze
 
-    attr_reader :load_defaults, :theme, :url, :sidebar, :locales, :reserved_paths, :disable, :trash_retention_days, :session_idle, :asset_extensions, :asset_presets, :max_upload_bytes,
+    attr_reader :load_defaults, :theme, :url, :hosts, :sidebar, :locales, :reserved_paths, :disable, :trash_retention_days, :session_idle, :asset_extensions, :asset_presets, :max_upload_bytes,
                 :outbound_allowed_hosts, :outbound_secrets, :outbound_config, :outbound_allow_private_networks
 
     def initialize(values, themes_path: nil, site_schema_path: nil, content_path: nil, published_path: nil, types_path: nil, agents_path: nil)
@@ -41,6 +41,8 @@ module Nibble
       @load_defaults = values["load_defaults"].presence.to_s
       @theme = values["theme"].presence
       @url = values["url"].to_s
+      # Content written for the live site names it in full, and a development copy holds the same links.
+      @hosts = [ @url, values["production_url"].to_s ].filter_map { |url| host_of(url) }.uniq.freeze
       @locales = parse_locales(values["locales"])
       @reserved_paths = (RESERVED_PATHS | Array(values["reserved_paths"]).map(&:to_s)).freeze
       @disable = Array(values["disable"]).map(&:to_s).freeze
@@ -90,6 +92,12 @@ module Nibble
     def active_theme = theme_path && Theme.load(theme_path)
 
     private
+
+    def host_of(url)
+      URI.parse(url).host&.downcase
+    rescue URI::InvalidURIError
+      nil
+    end
 
     def parse_sidebar(raw)
       raw = {} if raw.nil?

@@ -164,7 +164,7 @@ module Nibble
     class Importer
       MODES = %w[create update].freeze
       COLUMN_KEYS = %w[blueprint status published_at unpublish_at template position].freeze
-      ASSET_KEYS = %w[title alt caption credit focal_x focal_y focal_zoom tags].freeze
+      ASSET_KEYS = %w[title alt caption credit focal_x focal_y focal_zoom edits tags].freeze
 
       def initialize(root, mode: "create", dry_run: false, notify: false, reader: nil)
         raise Error, "MODE=#{mode} isn't supported (available: #{MODES.join(', ')})" unless MODES.include?(mode.to_s)
@@ -496,7 +496,10 @@ module Nibble
 
       def asset_errors
         @assets.each_with_index.filter_map do |row, index|
-          "assets.yml: #{index}: needs a path" unless row.is_a?(Hash) && row["path"].present?
+          next "assets.yml: #{index}: needs a path" unless row.is_a?(Hash) && row["path"].present?
+
+          problems = Records::Asset.edit_problems(row["edits"]) if row.key?("edits")
+          "assets.yml: #{row['path']}: edits #{problems.to_sentence}" if problems.present?
         end
       end
 

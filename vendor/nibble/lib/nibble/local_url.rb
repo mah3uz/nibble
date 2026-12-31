@@ -1,5 +1,5 @@
 module Nibble
-  # An address on this site, written as a path or in full. Nil for other sites, email and phone.
+  # An address on this site, written as a path or in full, with its live address too. Nil for other sites, email and phone.
   module LocalUrl
     module_function
 
@@ -7,7 +7,7 @@ module Nibble
       return unless href.match?(%r{\A(?:https?://|/|#)}i) && !href.start_with?("//")
 
       uri = URI.parse(href)
-      uri if uri.host.nil? || uri.host == URI.parse(Nibble.config.url.to_s).host
+      uri if uri.host.nil? || Nibble.config.hosts.include?(uri.host.downcase)
     rescue URI::InvalidURIError
       nil
     end

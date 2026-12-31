@@ -27,6 +27,21 @@ module Nibble
       validate :folder_exists
       validate :tags_are_strings
 
+      def self.edit_problems(edits)
+        return [ "must be a set of image edits" ] unless edits.is_a?(Hash)
+
+        problems = []
+        problems << "can only crop, rotate and flip" if (edits.keys - %w[crop rotate flip]).any?
+        problems << "rotate by a quarter turn" unless ROTATIONS.include?(edits.fetch("rotate", 0))
+        problems << "flip horizontally or vertically" unless edits["flip"].nil? || FLIPS.include?(edits["flip"])
+        crop = edits["crop"] or return problems
+
+        box = crop.is_a?(Hash) ? crop.values_at("x", "y", "width", "height") : []
+        valid = box.size == 4 && box.all?(Numeric) && box[0] >= 0 && box[1] >= 0 && box[2].positive? && box[3].positive? &&
+          box[0] + box[2] <= 1.0001 && box[1] + box[3] <= 1.0001
+        valid ? problems : problems << "crop must stay inside the image"
+      end
+
       def blueprint_item = Nibble.schema.find(:blueprints, "assets/asset")
       def blueprint_definition = Blueprint.for(blueprint_item)
 
@@ -91,19 +106,7 @@ module Nibble
         errors.add(:folder, "doesn't exist") unless folder == "" || AssetFolder.exists?(path: folder)
       end
 
-      def edits_are_valid
-        return errors.add(:edits, "must be a set of image edits") unless edits.is_a?(Hash)
-
-        errors.add(:edits, "can only crop, rotate and flip") if (edits.keys - %w[crop rotate flip]).any?
-        errors.add(:edits, "rotate by a quarter turn") unless ROTATIONS.include?(edits.fetch("rotate", 0))
-        errors.add(:edits, "flip horizontally or vertically") unless edits["flip"].nil? || FLIPS.include?(edits["flip"])
-        crop = edits["crop"] or return
-
-        box = crop.is_a?(Hash) ? crop.values_at("x", "y", "width", "height") : []
-        valid = box.size == 4 && box.all?(Numeric) && box[0] >= 0 && box[1] >= 0 && box[2].positive? && box[3].positive? &&
-          box[0] + box[2] <= 1.0001 && box[1] + box[3] <= 1.0001
-        errors.add(:edits, "crop must stay inside the image") unless valid
-      end
+      def edits_are_valid = self.class.edit_problems(edits).each { |problem| errors.add(:edits, problem) }
 
       # Edits render a single frame, so an animation would be delivered as a still.
       def edits_keep_animation

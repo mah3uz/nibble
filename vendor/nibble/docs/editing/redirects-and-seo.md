@@ -106,6 +106,8 @@ The dashboard's **Top missing pages** widget shows the first few — add it with
 - **Links to a missing section:** a link such as `/pricing#teams` when that page has no `teams` section any more.
 - **Site settings that no longer exist:** text that names a setting the site has since dropped.
 - **Pictures without alt text**, each with the pages that show it.
+- **Search titles** that name the site twice (`Loans | Tidewater · Tidewater`), are too long to be shown whole, or are the same as
+  another page's.
 - **Pages without a description of their own**, or with the same one as another page. Pages kept out of search engines are
   left alone.
 
@@ -115,5 +117,5 @@ where they are. **Replace everywhere** opens [Find and replace](entries.md#6-fin
 changed in the menu.
 
 **Open** takes you to the page, menu or picture to put it right. You see only what your role lets you open. Opening the screen
-checks again when the last check is more than a day old, or when links have been replaced or a redirect added since; **Check again** does it now. Links to other sites aren't followed, and
-pages your developer keeps in files aren't checked.
+checks again when the last check is more than a day old, or when links have been replaced or a redirect added since;
+**Check again** does it now. Links to other sites aren't followed, and pages your developer keeps in files aren't checked.

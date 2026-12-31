@@ -12,6 +12,20 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+### What's new
+
+- **Content check looks at search titles.** It lists ones that name the site twice, are too long to be shown whole or are the
+  same as another page's. Pages kept out of search engines are left alone.
+
+### Fixes
+
+- **A picture's crop, rotation and flip are in content packages.** They were left out, so an imported site showed the whole
+  picture. **Upgrade:** export again to include them, and use `--mode=update` where the site already has the picture.
+- **Content check follows links written with the live site's address in development too**, when `config/nibble.yml` gives it as
+  production's `url`. Find and replace finds them as well.
+- **Content check says which untitled entry it means.** Reviews and social posts without a title show their first words instead
+  of only "Untitled".
+
 ## 0.27.0 — 2027-01-01 00:22 +0600
 
 ### What's new

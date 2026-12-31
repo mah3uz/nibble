@@ -152,7 +152,7 @@ site/packages/default/
 ```
 
 An import uploads each such file before it creates entries and terms, but only when the site has no asset at that
-folder and filename, so running it again uploads nothing. The row's details (title, alt text, focal point, tags)
+folder and filename, so running it again uploads nothing. The row's details (title, alt text, focal point, crop, rotation, flip, tags)
 are applied to the uploaded asset. `--dry-run` lists the uploads (`+ assets/team/Priya Nair.JPG`) and writes
 nothing. A row with no file under `assets/` describes an asset that must already be on the site: `--mode=update`
 refreshes its details and the import skips it otherwise, and a reference to an asset the site does not have fails
