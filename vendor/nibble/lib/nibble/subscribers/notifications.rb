@@ -33,7 +33,7 @@ module Nibble
       end
 
       def self.approvers(record)
-        ability = "#{APPROVE_ABILITY}.#{record.try(:collection) || record.try(:taxonomy)}"
+        ability = Policy.ability(record, "approve")
         Nibble::User.all.select { |user| Access.can?(user, ability) }
       end
 
@@ -42,7 +42,7 @@ module Nibble
       end
 
       def self.subject(payload)
-        klass = payload["type"] == "entry" ? Records::Entry : (payload["type"] == "term" ? Records::Term : nil)
+        klass = Records.model(payload["type"]) if %w[entry term block].include?(payload["type"])
         klass&.find_by(id: payload["id"])
       end
     end

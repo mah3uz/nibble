@@ -23,16 +23,18 @@ module Nibble
       def pre_process(value)
         Array(value).each_with_index.map do |row, index|
           row = row.to_h.stringify_keys
+          row = row_content(row["type"], row)
           id = row.delete(ROW_ID) || row["_id"] || HasSets.generate_id
-          row.merge(set_fields(row["type"], index).add_values(row).pre_process.values).merge("_id" => id, "enabled" => row["enabled"] != false)
+          row.merge(row_set_fields(row["type"], row, index).add_values(row).pre_process.values).merge("_id" => id, "enabled" => row["enabled"] != false)
         end
       end
 
       def process(value)
         Array(value).each_with_index.map do |row, index|
           row = row.to_h.stringify_keys
+          row = row_content(row["type"], row)
           id = row.delete("_id") || row[ROW_ID] || HasSets.generate_id
-          processed = { ROW_ID => id }.merge(row.except(ROW_ID)).merge(set_fields(row["type"], index).add_values(row).process.values)
+          processed = { ROW_ID => id }.merge(row.except(ROW_ID)).merge(row_set_fields(row["type"], row, index).add_values(row).process.values)
           processed.delete("enabled") if processed["enabled"] == true
           processed.compact
         end
@@ -41,7 +43,7 @@ module Nibble
       def pre_process_validatable(value)
         Array(value).each_with_index.map do |row, index|
           row = row.to_h.stringify_keys
-          row.merge(set_fields(row["type"], index).add_values(row).pre_process_validatable.values)
+          row.merge(row_set_fields(row["type"], row, index).add_values(row).pre_process_validatable.values)
         end
       end
 
@@ -73,7 +75,7 @@ module Nibble
         return value unless ctx
 
         _, transferred = transfer_sets(value, ctx, direction)
-        Array(value).each_with_index.map { |_, index| transferred[index] }
+        Array(value).each_with_index.filter_map { |_, index| transferred[index] }
       end
 
       def ts_type = "Array<{ id: string; type: string } & Record<string, unknown>>"

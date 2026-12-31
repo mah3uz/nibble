@@ -83,6 +83,7 @@ module Nibble
       terms = Records::Resolver.new(Records::Term, scope_key: "taxonomies", scope_column: :taxonomy)
       Resolvers.register("entry", entries)
       Resolvers.register("term", terms)
+      Resolvers.register("block", Records::LibraryResolver.new)
       Resolvers.register("asset", Records::AssetResolver.new)
       LinkTypes.register("entry", title: "Entry", resolver: entries)
       LinkTypes.register("term", title: "Term", resolver: terms)

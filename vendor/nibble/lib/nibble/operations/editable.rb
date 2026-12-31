@@ -36,6 +36,17 @@ module Nibble
         }
       end
 
+      def block(record, site:)
+        values = record.draft&.data || record.snapshot
+        {
+          "id" => record.id, "uuid" => record.uuid, "set" => record.set_handle, "locale" => record.locale, "title" => record.title,
+          "status" => record.status, "editing" => record.draft ? "draft" : "block", "workflow" => record.draft&.workflow_status,
+          "lock_version" => record.lock_version, "updated_at" => record.updated_at&.utc&.iso8601, "trashed" => record.trashed?,
+          "cp_url" => "#{site}/cp/library/#{record.id}/edit",
+          "data" => outgoing(record.blueprint_fields, values.slice(*record.blueprint_fields.handles))
+        }
+      end
+
       def global(record)
         { "handle" => record.handle, "locale" => record.locale, "lock_version" => record.lock_version,
           "data" => outgoing(record.blueprint_fields, record.values) }
@@ -89,7 +100,10 @@ module Nibble
           return row
         end
 
-        walk(field.fieldtype.set_fields(type), row, direction, path)
+        if direction == :incoming && field.fieldtype.shared_row?(type, row) && !Records::LibraryBlock.kept.exists?(id: row["shared"], set_handle: type)
+          warn_about("#{path}: #{type} has no shared block #{row['shared']}, so the page leaves it out")
+        end
+        walk(field.fieldtype.row_set_fields(type, row), row, direction, path)
       end
 
       def rich_text(value, direction, path)

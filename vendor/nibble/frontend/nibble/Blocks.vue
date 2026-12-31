@@ -8,6 +8,6 @@ defineProps<{ blocks: SetBlock[] | null | undefined }>()
 
 <template>
   <template v-for="block in blocks ?? []" :key="block.id">
-    <component :is="resolveSet(block.type)" v-if="resolveSet(block.type)" v-bind="withoutIdentity(block)" />
+    <component :is="resolveSet(block.type)" v-if="resolveSet(block.type)" v-bind="withoutIdentity(block, resolveSet(block.type))" />
   </template>
 </template>

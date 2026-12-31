@@ -43,7 +43,8 @@ module Nibble
           { "handle" => group_handle, "display" => group["display"], "instructions" => group["instructions"], "icon" => group["icon"],
             "sets" => group["sets"].to_h.map do |set_handle, set|
               { "handle" => set_handle, "display" => set["display"] || set_handle.humanize, "instructions" => set["instructions"],
-                "icon" => set["icon"], "badge" => set["badge"], "max" => set["max"], "fields" => set_fields(set_handle).to_publish_a }
+                "icon" => set["icon"], "badge" => set["badge"], "max" => set["max"],
+                **(Library.shares?(set) ? { "library" => true, "own" => Library.own(set) } : {}), "fields" => set_fields(set_handle).to_publish_a }
             end }
         end
       end
@@ -54,13 +55,31 @@ module Nibble
           parent_field: field, parent_index: index)
       end
 
+      # A shared row's content is kept in the library, so the row itself holds only the fields its set leaves to the page.
+      def row_set_fields(type, values, index = -1)
+        fields = set_fields(type, index)
+        shared_row?(type, values) ? fields.only(Library.own(sets_config[type.to_s])) : fields
+      end
+
+      def shared_row?(type, values)
+        values[Library::SHARED].present? && sets_config.key?(type.to_s) && !set_fields(type).has?(Library::SHARED)
+      end
+
+      def row_content(type, values)
+        return values unless shared_row?(type, values)
+
+        values.slice(ROW_ID, "_id", "type", "enabled", Library::SHARED, *Library.own(sets_config[type.to_s]))
+      end
+
       def set_preload(rows)
-        existing = rows.to_h { |row| [ row[:id], set_fields(row[:type], row[:index]).add_values(row[:values]).meta ] }
+        existing = rows.to_h { |row| [ row[:id], row_set_fields(row[:type], row[:values], row[:index]).add_values(row[:values]).meta ] }
+        shared = rows.filter_map { |row| row[:values][Library::SHARED].to_s if shared_row?(row[:type], row[:values]) }.uniq
         defaults = sets_config.keys.index_with { |handle| set_fields(handle).with_defaults.pre_process.values }
         {
           "existing" => existing,
           "new" => sets_config.keys.index_with { |handle| set_fields(handle).add_values(defaults[handle]).meta },
           "defaults" => defaults,
+          **(sets_config.values.any? { |set| Library.shares?(set) } || shared.any? ? { "shared" => Resolvers.find("block").find(shared).index_by { |block| block["id"] } } : {}),
           "collapsed" => [ true, "accordion" ].include?(config("collapse")) ? existing.keys : []
         }
       end
@@ -68,7 +87,7 @@ module Nibble
       def set_extra_rules(rows, root_values:, prefix:, replacements:)
         rows.reduce({}) do |rules, row|
           row_prefix = "#{prefix}#{row_path(row[:index])}."
-          rules.merge(Validator.collect_rules(set_fields(row[:type], row[:index]), row[:values], root_values:, prefix: row_prefix, replacements:))
+          rules.merge(Validator.collect_rules(row_set_fields(row[:type], row[:values], row[:index]), row[:values], root_values:, prefix: row_prefix, replacements:))
         end
       end
 
@@ -78,7 +97,11 @@ module Nibble
       def transfer_sets(value, ctx, direction)
         rows = set_value_rows(value)
         transferred = rows.to_h do |row|
-          fields = sets_config.dig(row[:type].to_s, "fields") ? set_fields(row[:type], row[:index]) : nil
+          fields = sets_config.dig(row[:type].to_s, "fields") ? row_set_fields(row[:type], row[:values], row[:index]) : nil
+          if fields && shared_row?(row[:type], row[:values])
+            shared = ctx.resolve("block", row[:values][Library::SHARED]) or next [ row[:index], nil ]
+            row = row.merge(values: row_content(row[:type], row[:values]).merge(Library::SHARED => shared))
+          end
           values = if fields
             row[:values].merge(fields.all.to_h { |handle, field| [ handle, field.fieldtype.public_send(direction, row[:values][handle], ctx) ] }.compact)
           else
@@ -96,7 +119,20 @@ module Nibble
         set_value_rows(value).flat_map do |row|
           next [] unless sets_config.dig(row[:type].to_s, "fields")
 
-          set_fields(row[:type], row[:index]).add_values(row[:values]).flat_map { |nested| nested.fieldtype.public_send(method, nested.value) }
+          own = row_set_fields(row[:type], row[:values], row[:index]).add_values(row[:values])
+            .flat_map { |nested| nested.fieldtype.public_send(method, nested.value) }
+          shared_row?(row[:type], row[:values]) ? shared_values(row, method) + own : own
+        end
+      end
+
+      def shared_values(row, method)
+        id = row[:values][Library::SHARED].to_s
+        case method
+        when :relations then [ [ "block", id ] ]
+        when :dependencies then [ "block:#{id}" ]
+        when :search_text
+          block = Library.block(id, row[:type]) or return []
+          block.shown_fields.add_values(block.values).map { |field| field.fieldtype.search_text(field.value) }
         end
       end
 
@@ -109,9 +145,25 @@ module Nibble
       def augment_set(type, id, values, index, shallow: false)
         return values.merge(ROW_ID => id, "type" => type) unless sets_config.dig(type, "fields")
 
-        fields = set_fields(type, index).add_values(values)
-        augmented = shallow ? fields.shallow_augment : fields.augment
-        augmented.values.merge(ROW_ID => id, "type" => type)
+        fields = row_set_fields(type, values, index)
+        return shared_set(type, id, values, fields, shallow:) if shared_row?(type, values)
+
+        augmented_values(fields, values, shallow).merge(ROW_ID => id, "type" => type)
+      end
+
+      # nil when the block isn't published, so its page leaves it out.
+      def shared_set(type, id, values, own, shallow:)
+        shared = values[Library::SHARED].to_s
+        Dependencies.add("block:#{shared}")
+        block = Library.block(shared, type) or return nil
+
+        augmented_values(block.shown_fields, block.values, shallow).merge(augmented_values(own, values, shallow))
+          .merge(ROW_ID => id, "type" => type, Library::SHARED => shared)
+      end
+
+      def augmented_values(fields, values, shallow)
+        fields = fields.add_values(values)
+        (shallow ? fields.shallow_augment : fields.augment).values
       end
     end
   end

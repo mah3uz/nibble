@@ -6,6 +6,9 @@ module Nibble
               "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
     TERM = { "create" => "create", "save" => "edit", "revert" => "edit", "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
     ASSET = { "create" => "upload", "save" => "edit", "replace" => "edit", "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
+    BLOCK = { "create" => "edit", "save" => "edit", "submit" => "edit", "revert" => "edit", "discard_draft" => "edit",
+              "publish" => "publish", "unpublish" => "publish", "approve" => "approve", "reject" => "approve",
+              "trash" => "delete", "restore" => "delete", "purge" => "delete" }.freeze
     SET = { "save" => "edit", "revert" => "edit" }.freeze
 
     module_function
@@ -22,6 +25,7 @@ module Nibble
       when "term" then TERM[action]&.then { |suffix| "terms.#{record.taxonomy}.#{suffix}" }
       when "global" then SET[action]&.then { |suffix| "globals.#{record.handle}.#{suffix}" }
       when "navigation" then SET[action]&.then { |suffix| "navigation.#{record.handle}.#{suffix}" }
+      when "block" then BLOCK[action]&.then { |suffix| "library.#{suffix}" }
       when "asset" then ASSET[action]&.then { |suffix| "assets.#{suffix}" }
       end
     end

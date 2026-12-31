@@ -1,7 +1,7 @@
 module Nibble
   module Cp
     class TrashListing
-      KINDS = %w[entries terms assets].freeze
+      KINDS = %w[entries terms library assets].freeze
       COLUMNS = [
         { "handle" => "title", "label" => "Title", "sortable" => false, "visible" => true, "type" => "text" },
         { "handle" => "group", "label" => "Type", "sortable" => false, "visible" => true, "type" => "text" },
@@ -31,11 +31,11 @@ module Nibble
         {
           "handle" => "trash.#{kind}",
           "preference_key" => "trash",
-          "label" => "deleted #{kind}",
+          "label" => kind == "library" ? "deleted shared blocks" : "deleted #{kind}",
           "rows" => records.map { |record| row(record) },
           "columns" => COLUMNS.map(&:dup),
           "filters" => [ { "handle" => "kind", "label" => "Kind", "type" => "select", "value" => kind,
-                           "options" => KINDS.map { |name| { "value" => name, "label" => name.humanize } } } ],
+                           "options" => kinds.map { |name| { "value" => name, "label" => name.humanize } } } ],
           "search" => { "enabled" => false, "placeholder" => "", "value" => "" },
           "sort" => { "column" => "deleted_at", "direction" => "desc", "disabled_reason" => nil },
           "pagination" => { "page" => page, "per_page" => per_page, "total" => total,
@@ -50,6 +50,7 @@ module Nibble
         case name
         when "entries" then entries
         when "terms" then terms
+        when "library" then library
         when "assets" then assets
         else raise ActiveRecord::RecordNotFound
         end
@@ -59,6 +60,8 @@ module Nibble
 
       # Entries, terms and assets are separate tables with their own permissions, so one union can't be paged in SQL.
       # One kind shows at a time; with none chosen it is the first that has anything, entries first.
+      def kinds = KINDS.select { |name| name != "library" || Library.any? || scope(name).exists? }
+
       def kind
         @kind ||= KINDS.include?(params[:kind]) ? params[:kind] : (KINDS.find { |name| scope(name).exists? } || KINDS.first)
       end
@@ -78,6 +81,11 @@ module Nibble
         trashed.where(taxonomy: trashed.distinct.pluck(:taxonomy).select { |handle| Access.can?(user, "terms.#{handle}.delete") })
       end
 
+      def library
+        trashed = Records::LibraryBlock.where.not(deleted_at: nil)
+        Access.can?(user, "library.delete") ? trashed : trashed.none
+      end
+
       def assets
         trashed = Records::Asset.where.not(deleted_at: nil)
         Access.can?(user, "assets.delete") ? trashed : trashed.none
@@ -87,6 +95,7 @@ module Nibble
         case record
         when Records::Entry then item(record, "entry", record.collection, record.title, record.uri)
         when Records::Term then item(record, "term", record.taxonomy, record.title, record.uri)
+        when Records::LibraryBlock then item(record, "block", record.kind&.title || record.set_handle.humanize, record.title, nil)
         else item(record, "asset", record.folder.presence || "assets", record.filename, nil)
         end
       end

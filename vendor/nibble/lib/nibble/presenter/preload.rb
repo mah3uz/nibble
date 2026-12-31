@@ -1,7 +1,7 @@
 module Nibble
   class Presenter
     class Preload
-      MODELS = { "entry" => Records::Entry, "term" => Records::Term, "asset" => Records::Asset }.freeze
+      MODELS = { "entry" => Records::Entry, "term" => Records::Term, "asset" => Records::Asset, "block" => Records::LibraryBlock }.freeze
 
       class Resolver
         def initialize(preload, type)
@@ -71,6 +71,13 @@ module Nibble
         end
       end
 
+      class BlockResolver
+        def initialize(preload) = @preload = preload
+        def record(id) = @preload.record("block", id)
+        def find(ids, scope: {}) = Resolvers.default("block").find(ids, scope:)
+        def search(**) = []
+      end
+
       def initialize(context:)
         @context = context
         @records = Hash.new { |hash, type| hash[type] = {} }
@@ -80,7 +87,7 @@ module Nibble
 
       def resolvers
         %w[entry term].to_h { |type| [ type, Resolver.new(self, type) ] }
-          .merge("asset" => AssetResolver.new(self, Resolvers.find("asset")))
+          .merge("asset" => AssetResolver.new(self, Resolvers.find("asset")), "block" => BlockResolver.new(self))
       end
 
       def author(id) = id && @authors[id]
@@ -91,17 +98,27 @@ module Nibble
         pending.each { |source| @loaded_sources << [ source.record_type, source.id ] }
         return if pending.empty?
 
-        conditions = pending.group_by(&:record_type).map { |type, list| Records::Relation.where(source_type: type, source_id: list.map(&:id)) }
-        rows = conditions.reduce(:or).pluck(:target_type, :target_id)
+        rows = related(pending)
         rows.group_by(&:first).each do |type, pairs|
           model = MODELS[type] or next
           ids = pairs.map(&:last).uniq - @records[type].keys
           next if ids.empty?
 
           scope = model.where(id: ids, deleted_at: nil)
-          scope = scope.where(status: "published") if type == "entry" && @context.public?
+          scope = scope.where(status: "published") if type == "block" || (type == "entry" && @context.public?)
           scope.each { |record| @records[type][record.id] = record }
+          load(@records[type].values_at(*ids).compact) if type == "block"
         end
+      end
+
+      # A preview is a copy holding unsaved values, so what it links to is read from it rather than from what was last saved.
+      def related(sources)
+        copies, stored = sources.partition { |source| source.try(:new_record?) }
+        copied = copies.flat_map { |source| source.relation_rows.map { |_, type, id, _| [ type, id.to_i ] } }
+        return copied if stored.empty?
+
+        conditions = stored.group_by(&:record_type).map { |type, list| Records::Relation.where(source_type: type, source_id: list.map(&:id)) }
+        copied + conditions.reduce(:or).pluck(:target_type, :target_id)
       end
 
       def load_authors(sources)

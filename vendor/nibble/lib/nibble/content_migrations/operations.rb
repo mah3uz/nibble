@@ -2,8 +2,8 @@ module Nibble
   module ContentMigrations
     module Operations
       NAMES = %w[rename_field change_blueprint set_default set_value move_to_taxonomy delete_collection rename_collection move_field remove_field
-                 rename_navigation delete_navigation rename_global delete_global].freeze
-      REMOVED = %w[delete_collection rename_collection rename_navigation delete_navigation rename_global delete_global].freeze
+                 rename_navigation delete_navigation rename_global delete_global move_to_library].freeze
+      REMOVED = %w[move_to_library delete_collection rename_collection rename_navigation delete_navigation rename_global delete_global].freeze
       COLUMNS = %w[title slug].freeze
 
       module_function
@@ -72,17 +72,17 @@ module Nibble
 
         where, to = args.values_at("where", "to").map { |keys| keys.to_h.stringify_keys }
         rows.each_with_index.map do |row, index|
-          fields = row.is_a?(Hash) && row_fields(definition, row["type"], index)
+          fields = row.is_a?(Hash) && row_fields(definition, row, index)
           next row unless fields && to.keys.all? { |key| fields.has?(key) } && where.all? { |key, value| row_value(fields, key, row[key]) == row_value(fields, key, value) }
 
           to.reduce(row) { |merged, (key, value)| stored(fields.get(key), value).then { |kept| kept.nil? ? merged.except(key) : merged.merge(key => kept) } }
         end
       end
 
-      def row_fields(definition, set, index)
+      def row_fields(definition, row, index)
         return definition.fieldtype.row_fields(index) if definition.type == "grid"
 
-        definition.fieldtype.set_fields(set, index) if definition.fieldtype.sets_config.dig(set.to_s, "fields")
+        definition.fieldtype.row_set_fields(row["type"], row, index) if definition.fieldtype.sets_config.dig(row["type"].to_s, "fields")
       end
 
       def row_value(fields, key, value) = fields.has?(key) ? stored(fields.get(key), value) : value
@@ -120,6 +120,20 @@ module Nibble
           data.except(field)
         end
       end
+
+      def move_to_library(args)
+        library = Library.new(args)
+        message = "move #{args['collection']} to the library as #{args['set']}"
+        count = [ Records::Entry, Records::Term, Records::GlobalSet ].sum do |model|
+          change_records(model.all, message) { |data, record| library.rows(record.blueprint_fields, data, record) if blueprint?(record) }
+        end
+        left = library.left.uniq.map { |record| "#{record.record_type} #{record.id} (#{record.locale})" }
+        [ left.empty? ? message : "#{message}, leaving #{left.join(', ')} where #{args['field']} doesn't point at one published entry", count ]
+      end
+
+      def blueprint?(record) = record.is_a?(Records::GlobalSet) ? record.item.present? : record.blueprint_item.present?
+
+      def move_to_library_problem(args, _item) = Library.problem(args)
 
       def move_field(args)
         from, to = ends(args)
@@ -369,7 +383,11 @@ module Nibble
       end
 
       def change_data(args, message)
-        count = scope(args).find_each.count do |record|
+        [ message, change_records(scope(args), message) { |data, record| yield(data, record) } ]
+      end
+
+      def change_records(records, message)
+        records.find_each.count do |record|
           data = yield(record.data.to_h.deep_dup, record)
           draft_data = record.draft && yield(record.draft.data.to_h.deep_dup, record)
           changed = data && data != record.data
@@ -378,7 +396,6 @@ module Nibble
           record.draft.update_columns(data: draft_data) if draft_changed
           (changed || draft_changed) && saved(record, message)
         end
-        [ message, count ]
       end
 
       def move_between_globals(from, to, overwrite, message, left)

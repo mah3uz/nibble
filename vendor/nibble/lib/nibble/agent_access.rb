@@ -2,12 +2,12 @@ module Nibble
   # The site-wide cap on what connected apps may do, set by an administrator. Off until someone turns it on.
   module AgentAccess
     KEY = "agent_access"
-    AREAS = %w[entries terms globals navigation assets workflow forms].freeze
-    READ = %w[entries.*.view terms.*.view globals.*.view navigation.*.view assets.view].freeze
+    AREAS = %w[entries terms library globals navigation assets workflow forms].freeze
+    READ = %w[entries.*.view terms.*.view globals.*.view navigation.*.view assets.view library.view].freeze
     PRESETS = {
       "read" => READ,
-      "draft" => READ + %w[entries.*.create entries.*.edit entries.*.edit_own],
-      "everything" => %w[entries.* terms.* globals.* navigation.* assets.* workflow.*]
+      "draft" => READ + %w[entries.*.create entries.*.edit entries.*.edit_own library.edit],
+      "everything" => %w[entries.* terms.* globals.* navigation.* assets.* workflow.* library.*]
     }.freeze
     APPROVALS = %w[choose always].freeze
     COLUMNS = { "read" => "Read", "write" => "Write", "publish" => "Publish", "delete" => "Delete" }.freeze
@@ -15,6 +15,7 @@ module Nibble
     ENTRY_COLUMNS = { "view" => "read", "create" => "write", "edit" => "write", "edit_own" => "write",
                       "publish" => "publish", "delete" => "delete", "delete_own" => "delete" }.freeze
     TERM_COLUMNS = { "view" => "read", "create" => "write", "edit" => "write", "delete" => "delete" }.freeze
+    LIBRARY_COLUMNS = { "view" => "read", "edit" => "write", "publish" => "publish", "approve" => "publish", "delete" => "delete" }.freeze
     ASSET_COLUMNS = { "view" => "read", "upload" => "write", "edit" => "write", "delete" => "delete" }.freeze
 
     module_function
@@ -47,6 +48,7 @@ module Nibble
           Area.new("entries.#{item.handle}", title(item), "Collections", item["files"].present? ? %w[read] : %w[read write publish delete])
         end,
         *schema.taxonomies.map { |item| Area.new("terms.#{item.handle}", title(item), "Taxonomies", %w[read write delete]) },
+        *(Area.new("library", "Library", "Site", %w[read write publish delete]) if Library.any?),
         Area.new("globals", "Globals", "Site", %w[read write]),
         Area.new("navigation", "Navigation", "Site", %w[read write]),
         Area.new("assets", "Assets", "Site", %w[read write delete]),
@@ -62,7 +64,7 @@ module Nibble
     def default(area, column)
       return area != "forms" if column == "read"
 
-      column == "write" && area.start_with?("entries.")
+      column == "write" && (area == "library" || area.start_with?("entries."))
     end
 
     def allows?(ability)
@@ -81,6 +83,7 @@ module Nibble
       when "workflow" then handle == "approve" && action ? [ "entries.#{action}", "publish" ] : [ nil, nil ]
       when "terms" then [ "terms.#{handle}", TERM_COLUMNS[action] ]
       when "globals", "navigation" then [ kind, { "view" => "read", "edit" => "write" }[action] ]
+      when "library" then action.nil? ? [ "library", LIBRARY_COLUMNS[handle] ] : [ nil, nil ]
       when "assets" then action.nil? ? [ "assets", ASSET_COLUMNS[handle] ] : [ nil, nil ]
       when "forms" then [ "forms", action == "view" ? "read" : nil ]
       else [ nil, nil ]
@@ -100,6 +103,8 @@ module Nibble
         { "read" => %W[terms.#{handle}.view], "write" => %W[terms.#{handle}.create terms.#{handle}.edit],
           "delete" => %W[terms.#{handle}.delete] }[column]
       when "globals", "navigation" then { "read" => %W[#{kind}.*.view], "write" => %W[#{kind}.*.edit] }[column]
+      when "library"
+        { "read" => %w[library.view], "write" => %w[library.edit], "publish" => %w[library.publish library.approve], "delete" => %w[library.delete] }[column]
       when "assets" then { "read" => %w[assets.view], "write" => %w[assets.upload assets.edit], "delete" => %w[assets.delete] }[column]
       when "forms" then column == "read" ? %w[forms.*.view] : nil
       end.to_a

@@ -148,6 +148,9 @@ module Nibble
           when "term"
             record = Records::Term.find_by(id: entry.subject_id) or return [ "a deleted term", nil ]
             [ record.title, "/cp/taxonomies/#{record.taxonomy}/terms/#{record.id}/edit" ]
+          when "block"
+            record = Records::LibraryBlock.find_by(id: entry.subject_id) or return [ "a deleted shared block", nil ]
+            [ record.title, "/cp/library/#{record.id}/edit" ]
           when "global"
             record = Records::GlobalSet.find_by(id: entry.subject_id) or return [ "a site setting", nil ]
             [ "the #{record.item&.[]("title") || record.handle.humanize} settings", "/cp/globals/#{record.handle}/edit" ]

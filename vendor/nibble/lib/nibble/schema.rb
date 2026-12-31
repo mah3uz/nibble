@@ -25,6 +25,9 @@ module Nibble
       (@blueprints ||= Concurrent::Map.new).compute_if_absent([ item.key, item.data.object_id ]) { Blueprint.new(item, schema: self) }
     end
 
+    def library_declarations = @library_declarations ||= Library.declared(self)
+    def library_kinds = @library_kinds ||= library_declarations.transform_values(&:first)
+
     def fetch(kind, handle)
       find(kind, handle) or raise Error, "no #{kind.to_s.singularize} '#{handle}' in the schema"
     end

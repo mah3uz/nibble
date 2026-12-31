@@ -830,4 +830,64 @@ class Nibble::ContentMigrationsTest < ActiveSupport::TestCase
       assert_equal 0, Nibble::Records::ContentMigration.count
     end
   end
+
+  def use_reference_sets
+    use_library(quote: { library: true, own: %w[anchor heading], fields: [
+      { handle: "words", field: { type: "textarea" } }, { handle: "tone", field: { type: "text" } },
+      { handle: "heading", field: { type: "text" } }, { handle: "anchor", field: { type: "text" } }
+    ] })
+  end
+
+  def move_quotes(map = { "summary" => "words", "title" => "heading" })
+    migration("2026_12_31_library", { "move_to_library" => { "collection" => "articles", "field" => "source", "set" => "quote", "map" => map } })
+    run_migrations
+  end
+
+  test "a reference collection becomes shared blocks, and every page keeps what it showed" do
+    use_reference_sets
+    praise = publish_entry(create_entry("articles", { "title" => "Praise", "summary" => "Superb" }))
+    rows = [
+      { "id" => "a", "type" => "quote", "source" => [ praise.id.to_s ], "anchor" => "top", "tone" => "dark" },
+      { "id" => "b", "type" => "plain", "body" => "Between" },
+      { "id" => "c", "type" => "quote", "source" => praise.id.to_s, "anchor" => "end", "tone" => "dark", "heading" => "Its own" },
+      { "id" => "d", "type" => "quote", "source" => [ praise.id.to_s ], "tone" => "light", "enabled" => false },
+      { "id" => "e", "type" => "quote", "words" => "Never shared" }
+    ]
+    page = legacy(create_entry("landing", { "title" => "Home" }), "blocks" => rows)
+
+    results = move_quotes
+
+    blocks = page.reload.data["blocks"]
+    assert_equal %w[a b c d e], blocks.pluck("id")
+    assert_equal [ "top", nil, "end", nil, nil ], blocks.pluck("anchor")
+    assert_equal [ "Praise", nil, "Its own", "Praise", nil ], blocks.pluck("heading"), "a page's own heading stays, and an empty one is filled"
+    assert_equal false, blocks[3]["enabled"]
+    assert_equal rows.last, blocks.last
+    assert_equal blocks[0]["shared"], blocks[2]["shared"], "the same content is one shared block"
+    assert_equal [ [ "Praise", "dark", "Superb" ], [ "Praise (2)", "light", "Superb" ] ],
+      Nibble::Records::LibraryBlock.live.order(:id).map { |block| [ block.title, *block.data.values_at("tone", "words") ] }
+    assert Nibble::Records::Relation.exists?(source_id: page.id, target_type: "block", target_id: blocks[0]["shared"])
+    assert_equal 1, results.first.counts.first.last
+    assert_empty Nibble::ContentMigrations::Library.new("collection" => "articles", "field" => "source", "set" => "quote").rows(page.blueprint_fields, page.data, page).to_a - page.data.to_a
+  end
+
+  test "a row pointing at nothing published is left as it was and named, since there is nothing to share" do
+    use_reference_sets
+    draft = create_entry("articles", { "title" => "Draft", "summary" => "Soon" })
+    page = legacy(create_entry("landing", { "title" => "Home" }), "blocks" => [ { "id" => "a", "type" => "quote", "source" => [ draft.id.to_s ] } ])
+
+    message, = move_quotes.first.counts.first
+
+    assert_equal [ draft.id.to_s ], page.reload.data["blocks"].first["source"]
+    assert_match "leaving entry #{page.id} (en)", message
+  end
+
+  test "a value with nowhere to go stops the migration rather than being lost" do
+    use_reference_sets
+    praise = publish_entry(create_entry("articles", { "title" => "Praise", "summary" => "Superb" }))
+    legacy(create_entry("landing", { "title" => "Home" }), "blocks" => [ { "id" => "a", "type" => "quote", "source" => [ praise.id.to_s ] } ])
+
+    assert_match "articles.summary has a value and quote has no summary", assert_raises(Nibble::Error) { move_quotes({}) }.message
+    assert_equal 0, Nibble::Records::LibraryBlock.count
+  end
 end

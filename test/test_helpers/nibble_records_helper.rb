@@ -149,6 +149,41 @@ module NibbleRecordsHelper
     Nibble::Records::GlobalSet.create!(handle: "site", locale: "en", data: values.deep_stringify_keys)
   end
 
+  def use_library(workflow: nil, **sets)
+    schema = @nibble_themes.join("records", "schema")
+    shared = { "display" => "Quote", "library" => workflow ? { "workflow" => workflow } : true, "own" => [ "anchor" ], "fields" => [
+      { "handle" => "words", "field" => { "type" => "textarea", "required" => true } },
+      { "handle" => "article", "field" => { "type" => "entries", "collections" => [ "articles" ], "max_items" => 1 } },
+      { "handle" => "photo", "field" => { "type" => "assets", "max_files" => 1 } },
+      { "handle" => "anchor", "field" => { "type" => "text" } }
+    ] }
+    own = { "display" => "Columns", "library" => true, "fields" => [
+      { "handle" => "inner", "field" => { "type" => "replicator", "sets" => { "quote" => shared } } }
+    ] }
+    plain = { "fields" => [ { "handle" => "body", "field" => { "type" => "textarea" } } ] }
+    blocks = { "quote" => shared, "columns" => own, "plain" => plain }.merge(sets.deep_stringify_keys)
+    schema.join("collections/landing.yml").write({ "title" => "Landing", "route" => "/{slug}", "blueprints" => [ "page" ] }.to_yaml)
+    schema.join("search.yml").write({ "indexes" => { "site" => { "collections" => [ "landing" ] } } }.to_yaml)
+    FileUtils.mkdir_p(schema.join("blueprints/collections/landing"))
+    page = { "title" => "Page", "tabs" => { "main" => { "sections" => [ { "fields" => [
+      { "handle" => "title", "field" => { "type" => "text", "required" => true } },
+      { "handle" => "blocks", "field" => { "type" => "replicator", "sets" => blocks } },
+      { "handle" => "body", "field" => { "type" => "rich_text", "sets" => { "quote" => shared } } }
+    ] } ] } } }
+    schema.join("blueprints/collections/landing/page.yml").write(JSON.parse(page.to_json).to_yaml)
+    Nibble.reset_schema!
+  end
+
+  def share_block(set = "quote", values = {}, publish: true, name: "Praise", locale: "en")
+    block = lifecycle(Nibble::Records::LibraryBlock.new(set_handle: set, locale:), :create, { "library_name" => name, **values.deep_stringify_keys })
+    assert block.ok?, "create failed: #{block.errors}"
+    return block.record unless publish
+
+    result = lifecycle(block.record, :publish)
+    assert result.ok?, "publish failed: #{result.errors}"
+    result.record
+  end
+
   def use_read_only_notes
     schema = @nibble_themes.join("records", "schema")
     schema.join("collections/notes.yml").write({ "title" => "Notes", "route" => "/notes/{slug}", "blueprints" => [ "note" ] }.to_yaml)

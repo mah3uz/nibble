@@ -37,6 +37,7 @@ module Nibble
         return "/cp/approvals/#{item.data['approval']}" if item.kind.start_with?("apps.approval_") && item.data["approval"]
         return "/cp/account/apps" if %w[apps.connected apps.access_changed].include?(item.kind)
         return "/cp/utilities/tasks" if item.kind == "task.failed"
+        return "/cp/library/#{item.subject_id}/edit" if item.subject_type == Nibble::Records::LibraryBlock.record_type
         return nil unless item.subject_type == Nibble::Records::Entry.record_type
 
         entry = Nibble::Records::Entry.find_by(id: item.subject_id) or return nil

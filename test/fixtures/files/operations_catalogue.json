@@ -20,6 +20,26 @@
       "openWorldHint": false
     }
   },
+  "create_library_block": {
+    "arguments": [
+      "approval",
+      "data",
+      "dry_run",
+      "idempotency_key",
+      "locale",
+      "set"
+    ],
+    "required": [
+      "data",
+      "set"
+    ],
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
   "create_term": {
     "arguments": [
       "approval",
@@ -147,6 +167,20 @@
       "openWorldHint": false
     }
   },
+  "get_library_block": {
+    "arguments": [
+      "id"
+    ],
+    "required": [
+      "id"
+    ],
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
   "get_navigation": {
     "arguments": [
       "handle",
@@ -229,6 +263,21 @@
       "openWorldHint": false
     }
   },
+  "list_library": {
+    "arguments": [
+      "locale",
+      "page",
+      "per_page",
+      "set"
+    ],
+    "required": [],
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
   "list_revisions": {
     "arguments": [
       "id"
@@ -289,6 +338,28 @@
       "idempotency_key",
       "lock_version",
       "published_at",
+      "revision_id"
+    ],
+    "required": [
+      "action",
+      "id"
+    ],
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  "transition_library_block": {
+    "arguments": [
+      "action",
+      "approval",
+      "comment",
+      "dry_run",
+      "id",
+      "idempotency_key",
+      "lock_version",
       "revision_id"
     ],
     "required": [
@@ -378,6 +449,27 @@
     "required": [
       "data",
       "handle",
+      "lock_version"
+    ],
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  "update_library_block": {
+    "arguments": [
+      "approval",
+      "data",
+      "dry_run",
+      "id",
+      "idempotency_key",
+      "lock_version"
+    ],
+    "required": [
+      "data",
+      "id",
       "lock_version"
     ],
     "annotations": {

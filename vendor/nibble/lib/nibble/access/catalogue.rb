@@ -4,7 +4,7 @@ module Nibble
       class << self
         def groups(schema: Nibble.schema)
           [ collections_group(schema), taxonomies_group(schema), globals_group(schema), navigation_group(schema),
-            assets_group, forms_group(schema), users_group, tools_group ].compact
+            library_group, assets_group, forms_group(schema), users_group, tools_group ].compact
         end
 
         def abilities(schema: Nibble.schema) = flatten(groups(schema:)).map { |node| node["value"] }
@@ -80,6 +80,21 @@ module Nibble
           all = node("navigation.*", "All navigations", "Every permission below, including navigations added later.")
           items = schema.navigations.map { |item| node("navigation.#{item.handle}.edit", "Edit #{title_of(item)}") }
           card("navigation", "Navigation", [ all ] + items)
+        end
+
+        def library_group
+          return unless Library.any?
+
+          card("library", "Library", [
+            node("library.*", "All library permissions", "Every permission below."),
+            node("library.view", "View shared blocks", children: [
+              node("library.edit", "Create and edit shared blocks", children: [
+                node("library.publish", "Publish and unpublish", "A change shows on every page that uses the block."),
+                node("library.delete", "Delete shared blocks")
+              ]),
+              *(node("library.approve", "Approve shared blocks for publishing") if Library.kinds.values.any? { |kind| kind.workflow == "review" })
+            ])
+          ])
         end
 
         def assets_group

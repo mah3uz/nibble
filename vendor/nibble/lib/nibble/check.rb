@@ -44,6 +44,7 @@ module Nibble
       schema.globals.each do |item|
         capture(item.path) { check_fields(global_blueprint(item, schema).fields, item.path) }
       end
+      capture("schema") { Library.problems(schema).each { |path, message| problem(path, message) } }
       schema.forms.each do |item|
         capture(item.path) do
           form = Forms::Form.new(item:)
@@ -303,6 +304,8 @@ module Nibble
       pending = pending_migrations
       Nibble::Role.where(superuser: false).find_each do |role|
         Access::Catalogue.unknown(ContentMigrations::Abilities.after(role.abilities, pending), schema:).each do |ability|
+          next if ability.start_with?("library.")
+
           problem("role '#{role.handle}'", "ability '#{ability}' doesn't match anything in this site's schema")
         end
       end

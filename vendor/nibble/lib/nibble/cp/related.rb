@@ -19,6 +19,7 @@ module Nibble
           case source
           when Records::Entry then "/cp/collections/#{source.collection}/entries/#{source.id}/edit"
           when Records::Term then "/cp/taxonomies/#{source.taxonomy}/terms/#{source.id}/edit"
+          when Records::LibraryBlock then "/cp/library/#{source.id}/edit"
           when Records::GlobalSet then "/cp/globals/#{source.handle}/edit"
           when Records::NavigationTree then "/cp/navigation/#{source.handle}/edit"
           end

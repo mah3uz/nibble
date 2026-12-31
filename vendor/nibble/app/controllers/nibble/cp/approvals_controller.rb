@@ -71,7 +71,7 @@ module Nibble
         return { title: operation&.title, description: operation&.description } if action.empty?
 
         record = @approval.operation.delete_prefix("transition_")
-        { title: "#{action.humanize} #{record == 'entry' ? 'an entry' : "a #{record}"}", description: Nibble::Operations::Entries::TRANSITIONS[action] }
+        { title: "#{action.humanize} #{{ 'entry' => 'an entry', 'library_block' => 'a shared block' }.fetch(record, "a #{record}")}", description: Nibble::Operations::Entries::TRANSITIONS[action] }
       end
 
       def changes
@@ -90,6 +90,7 @@ module Nibble
         record = case @approval.operation
         when "transition_entry", "update_entry" then Nibble::Records::Entry.find_by(id: input["id"])
         when "update_term", "transition_term" then Nibble::Records::Term.find_by(id: input["id"])
+        when "update_library_block", "transition_library_block" then Nibble::Records::LibraryBlock.find_by(id: input["id"])
         when "update_global" then Nibble::Records::GlobalSet.find_by(handle: input["handle"])
         when "update_navigation" then return { "tree" => "Menu links" }
         end
@@ -103,6 +104,7 @@ module Nibble
         case @approval.operation
         when "transition_entry", "update_entry" then entry(input["id"])
         when "update_term", "transition_term" then (term = Nibble::Records::Term.find_by(id: input["id"])) && Nibble::Operations::Editable.term(term, site: "")["data"]
+        when "update_library_block", "transition_library_block" then block(input["id"])
         when "update_global" then Nibble::Records::GlobalSet.find_by(handle: input["handle"], locale: input["locale"] || Nibble.config.default_locale.code)&.values
         when "update_navigation" then { "tree" => Nibble::Records::NavigationTree.find_by(handle: input["handle"], locale: input["locale"] || Nibble.config.default_locale.code)&.tree }
         end
@@ -112,6 +114,12 @@ module Nibble
         record = Nibble::Records::Entry.find_by(id:) or return nil
 
         record.live? ? Nibble::Operations::Editable.outgoing(record.blueprint_fields, record.snapshot) : Nibble::Operations::Editable.entry(record, site: "")["data"]
+      end
+
+      def block(id)
+        record = Nibble::Records::LibraryBlock.find_by(id:) or return nil
+
+        record.live? ? Nibble::Operations::Editable.outgoing(record.blueprint_fields, record.snapshot) : Nibble::Operations::Editable.block(record, site: "")["data"]
       end
 
       def other_sites

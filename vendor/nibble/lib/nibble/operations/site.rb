@@ -1,7 +1,7 @@
 module Nibble
   module Operations
     module Site
-      KINDS = %w[collection taxonomy global navigation].freeze
+      KINDS = %w[collection taxonomy global navigation library].freeze
 
       module_function
 
@@ -18,7 +18,7 @@ module Nibble
             description: "How to work on this site: its rules for agents, its content model and its own editorial notes, as Markdown. Its fingerprint changes when the schema or notes change."),
           Operation.new(name: "describe_schema", title: "Describe fields", read_only: true, destructive: false, needs: nil,
             handler: method(:describe_schema),
-            description: "The fields of a collection, taxonomy, global set or navigation menu, with the JSON Schema each value is written against. Read it before creating or changing content.",
+            description: "The fields of a collection, taxonomy, global set, navigation menu or kind of shared block, with the JSON Schema each value is written against. Read it before creating or changing content.",
             input: Operations.schema({ "kind" => { "type" => "string", "enum" => KINDS }, "handle" => { "type" => "string" } }, %w[kind handle])),
           Operation.new(name: "get_approval", title: "Check an approval", read_only: true, destructive: false, needs: nil,
             handler: method(:approval),
@@ -62,6 +62,7 @@ module Nibble
           end,
           "taxonomies" => schema.taxonomies.select { |item| Policy.can?(principal, "terms.#{item.handle}.view") }
             .map { |item| { "handle" => item.handle, "title" => AgentAccess.title(item) } },
+          **(Policy.can?(principal, "library.view") && Nibble::Library.any? ? { "library" => Nibble::Library.kinds.values.map { |kind| { "handle" => kind.handle, "title" => kind.title, "review" => kind.workflow == "review" } } } : {}),
           "globals" => sets(schema.globals, "globals", principal),
           "navigation" => sets(schema.navigations, "navigation", principal).map { |set| set.merge(Sets.menu_schema(schema.find(:navigation, set["handle"]), schema:)) }
         }
@@ -85,6 +86,10 @@ module Nibble
           item = schema.taxonomy(handle) or Operations.not_found!("taxonomy #{handle}")
           Operations.require!(caller.principal, "terms.#{handle}.view")
           { "taxonomy" => handle, "blueprints" => blueprints(schema, item) }
+        when "library"
+          kind = Nibble::Library.find(handle) or Operations.not_found!("shared block kind #{handle}")
+          Operations.require!(caller.principal, "library.view")
+          { "library" => handle, "own" => kind.own, "fields" => fields(Records::LibraryBlock.new(set_handle: handle).blueprint_fields) }
         when "global"
           item = handle != Nibble::Integrations::HANDLE && schema.find(:globals, handle) or Operations.not_found!("global set #{handle}")
           Operations.require!(caller.principal, "globals.#{handle}.view")

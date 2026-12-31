@@ -21,7 +21,7 @@ module Nibble
 
       def find_record
         type, id = params[:id].split("-", 2)
-        raise ActiveRecord::RecordNotFound unless %w[entry term asset].include?(type)
+        raise ActiveRecord::RecordNotFound unless %w[entry term block asset].include?(type)
 
         Nibble::Records.model(type).where.not(deleted_at: nil).find(id)
       end

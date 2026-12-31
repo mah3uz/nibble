@@ -57,7 +57,7 @@ class Nibble::PolicyTest < ActiveSupport::TestCase
     records = {
       "entry" => Nibble::Records::Entry.new(collection: "articles"), "term" => Nibble::Records::Term.new(taxonomy: "topics"),
       "global" => Nibble::Records::GlobalSet.new(handle: "site"), "navigation" => Nibble::Records::NavigationTree.new(handle: "main"),
-      "asset" => Nibble::Records::Asset.new
+      "asset" => Nibble::Records::Asset.new, "block" => Nibble::Records::LibraryBlock.new
     }
 
     Nibble::Lifecycle::HANDLERS.each do |type, handler|

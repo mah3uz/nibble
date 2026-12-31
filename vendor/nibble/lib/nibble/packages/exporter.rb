@@ -16,7 +16,7 @@ module Nibble
 
       def call
         @root.mkpath
-        (entries + terms + globals + navigation + redirects + assets).compact.sort
+        (entries + terms + library + globals + navigation + redirects + assets).compact.sort
       end
 
       private
@@ -37,6 +37,17 @@ module Nibble
         scope = scope.where(taxonomy: @taxonomies) if @taxonomies
         scope = scope.where(locale: @locales) if @locales
         scope.map { |term| write("taxonomies/#{term.taxonomy}/#{term.locale}/#{term.slug}", { "blueprint" => term.blueprint }.merge(values(term))) }
+      end
+
+      def library
+        scope = Records::LibraryBlock.kept.order(:set_handle, :locale, :id)
+        scope = scope.where(locale: @locales) if @locales
+        scope.filter_map do |block|
+          next unless block.kind
+
+          status = block.live? ? "published" : "draft"
+          write("library/#{block.set_handle}/#{block.locale}/#{block.slug}", { "status" => status }.merge(values(block)))
+        end
       end
 
       def globals

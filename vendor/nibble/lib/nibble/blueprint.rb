@@ -49,7 +49,8 @@ module Nibble
           section = section.to_h
           key = "tabs.#{tab_handle}.sections.#{index}.fields"
           Section.new(display: section["display"], instructions: section["instructions"], collapsible: section["collapsible"] == true,
-            collapsed: section["collapsed"] == true, fields: Fields.new(section["fields"], schema: @schema, source: item.path, key:))
+            collapsed: section["collapsed"] == true,
+            fields: Fields.new(section["fields"], schema: @schema, source: item.path, key:).except(*section["except"]))
         end
         Tab.new(handle: tab_handle, display: tab["display"] || tab_handle.humanize, sections:)
       end

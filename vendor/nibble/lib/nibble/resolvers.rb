@@ -9,6 +9,8 @@ module Nibble
         override(type) || resolvers[type.to_s] or raise Error, "no record resolver is registered for '#{type}'"
       end
 
+      def default(type) = resolvers.fetch(type.to_s)
+
       def with_overrides(overrides)
         previous = Thread.current[:nibble_resolver_overrides]
         Thread.current[:nibble_resolver_overrides] = (previous || {}).merge(overrides.transform_keys(&:to_s))

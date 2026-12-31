@@ -5,6 +5,7 @@ module Nibble
       "term" => "Nibble::Records::Term",
       "global" => "Nibble::Records::GlobalSet",
       "navigation" => "Nibble::Records::NavigationTree",
+      "block" => "Nibble::Records::LibraryBlock",
       "asset" => "Nibble::Records::Asset",
       "form_submission" => "Nibble::Records::FormSubmission",
       "webhook_delivery" => "Nibble::Records::WebhookDelivery",

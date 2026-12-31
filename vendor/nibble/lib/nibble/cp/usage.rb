@@ -50,6 +50,7 @@ module Nibble
         noun = case source
         when Records::Entry then source.collection_item&.[]("title").to_s.singularize
         when Records::Term then source.taxonomy_item&.[]("title").to_s.singularize
+        when Records::LibraryBlock then "Library"
         when Records::GlobalSet then "Site settings"
         when Records::NavigationTree then "Menu"
         end
@@ -61,6 +62,7 @@ module Nibble
         case source
         when Records::Entry then Access.can?(user, "entries.#{source.collection}.view", source)
         when Records::Term then Access.can?(user, "terms.#{source.taxonomy}.view", source)
+        when Records::LibraryBlock then Access.can?(user, "library.view")
         when Records::GlobalSet then Access.can?(user, "globals.#{source.handle}.edit")
         when Records::NavigationTree then Access.can?(user, "navigation.#{source.handle}.edit")
         else Access.can?(user, "assets.view")

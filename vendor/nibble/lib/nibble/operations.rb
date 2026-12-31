@@ -37,7 +37,7 @@ module Nibble
                              "description" => "Any unique string. Sending the same one again returns the first result instead of repeating the change." },
       "approval" => { "type" => "string", "description" => "The approval id from an approval_required answer, once the person has approved it." }
     }.freeze
-    GROUPS = %w[Site Entries Terms Sets Assets Forms].freeze
+    GROUPS = %w[Site Entries Terms Library Sets Assets Forms].freeze
 
     module_function
 

@@ -1,5 +1,6 @@
 module Nibble
   module Packages
+    RECORD_TYPES = { "collections" => "entry", "taxonomies" => "term", "library" => "block" }.freeze
     NODE_KEYS = %w[kind new_tab hidden show_from show_until].freeze
 
     Document = Data.define(:kind, :handle, :locale, :key, :data, :file) do
@@ -13,7 +14,7 @@ module Nibble
     end
 
     class Reader
-      KINDS = %w[collections taxonomies globals navigation].freeze
+      KINDS = %w[collections taxonomies library globals navigation].freeze
 
       attr_reader :errors
 
@@ -57,7 +58,7 @@ module Nibble
         return error(relative, "must be a map of values") unless data.is_a?(Hash)
 
         case kind
-        when "collections", "taxonomies"
+        when *RECORD_TYPES.keys
           handle, locale, *slugs = parts
           return error(relative, "expected #{kind}/<handle>/<locale>/<slug>") if slugs.empty?
 
@@ -91,7 +92,7 @@ module Nibble
 
       def initialize(documents, asset_files: [])
         @asset_files = asset_files.map { |path| clean_location(path) }.to_set
-        @package = documents.select { |doc| %w[collections taxonomies].include?(doc.kind) }.index_by { |doc| [ doc.kind == "collections" ? "entry" : "term", doc.locale, doc.key ] }
+        @package = documents.select { |doc| RECORD_TYPES.key?(doc.kind) }.index_by { |doc| [ RECORD_TYPES[doc.kind], doc.locale, doc.key ] }
         @ids = {}
       end
 
@@ -112,6 +113,8 @@ module Nibble
         if type == "asset"
           folder, filename = self.class.asset_location(key)
           Records::Asset.kept.find_by(folder:, filename: [ filename, Assets.clean_filename(filename) ].uniq)
+        elsif type == "block"
+          Records::LibraryBlock.kept.find_by(set_handle: handle, locale:, slug: slugs.join("/"))
         elsif type == "term"
           Records::Term.kept.find_by(taxonomy: handle, locale:, slug: slugs.join("/"))
         else
@@ -213,7 +216,7 @@ module Nibble
             end
           end
           records.each { |doc, record| fill_references(doc, record) }
-          records.each { |doc, record| publish(doc, record) if doc.kind == "collections" && doc.status == "published" }
+          records.each { |doc, record| publish(doc, record) if published?(doc) }
           existing.each { |doc, record| (@update && update(doc, record) ? updated : skipped) << doc.file }
           @documents.select { |doc| doc.kind == "globals" }.each { |doc| tally(save_global(doc), doc.file, created, updated, skipped) }
           @documents.select { |doc| doc.kind == "navigation" }.each { |doc| tally(save_navigation(doc), doc.file, created, updated, skipped) }
@@ -225,10 +228,11 @@ module Nibble
 
       private
 
-      def record_type(doc) = doc.kind == "collections" ? "entry" : "term"
+      def record_type(doc) = RECORD_TYPES.fetch(doc.kind)
+      def published?(doc) = %w[collections library].include?(doc.kind) && doc.status == "published"
 
       def entries_and_terms
-        @documents.select { |doc| %w[collections taxonomies].include?(doc.kind) }.sort_by { |doc| [ doc.kind == "taxonomies" ? 0 : 1, doc.key.count("/") ] }
+        @documents.select { |doc| RECORD_TYPES.key?(doc.kind) }.sort_by { |doc| [ %w[taxonomies library collections].index(doc.kind), doc.key.count("/") ] }
       end
 
       def document_errors(doc)
@@ -237,6 +241,7 @@ module Nibble
         case doc.kind
         when "collections" then entry_errors(doc)
         when "taxonomies" then term_errors(doc)
+        when "library" then block_errors(doc)
         when "globals" then global_errors(doc)
         when "navigation" then navigation_errors(doc)
         end
@@ -261,6 +266,15 @@ module Nibble
         return [ "#{doc.file}: '#{record.blueprint}' isn't a blueprint of #{doc.handle}" ] unless record.blueprint_item
 
         field_errors(doc, record, full: true)
+      end
+
+      def block_errors(doc)
+        return [ "#{doc.file}: '#{doc.handle}' isn't a set with library: true" ] unless Library.find(doc.handle)
+
+        errors = []
+        errors << "#{doc.file}: status must be published or draft" unless %w[published draft].include?(doc.status)
+        errors << "#{doc.file}: #{Library::NAME} is required" if doc.data[Library::NAME].blank?
+        errors + field_errors(doc, Records::LibraryBlock.new(set_handle: doc.handle, locale: doc.locale), full: doc.status == "published")
       end
 
       def global_errors(doc)
@@ -314,8 +328,14 @@ module Nibble
         unknown = values.keys - record.blueprint_fields.handles - %w[slug]
         overrides = %w[entry term asset].to_h { |type| [ type, ValidationResolver.new(@references, doc.locale, type) ] }
         errors = Resolvers.with_overrides(overrides) { RecordValues.new(record).validate(values.except("slug"), full:) }
-        unknown.map { |key| "#{doc.file}: '#{key}' isn't a field of #{record.blueprint_definition.handle}" } +
+        unknown.map { |key| "#{doc.file}: '#{key}' isn't a field of #{record.blueprint_definition.handle}" } + shared_errors(doc, record, values) +
           errors.flat_map { |path, messages| messages.map { |message| "#{doc.file}: #{path}: #{message}" } }
+      end
+
+      def shared_errors(doc, record, values)
+        RecordValues.new(record).relations(values).filter_map do |_, type, key, _|
+          "#{doc.file}: unknown shared block '#{key}'" if type == "block" && !@references.known?("block", doc.locale, key.to_s)
+        end
       end
 
       def redirect_errors
@@ -328,6 +348,8 @@ module Nibble
       end
 
       def create(doc)
+        return create_block(doc) if doc.kind == "library"
+
         model = doc.kind == "collections" ? Records::Entry.new(collection: doc.handle) : Records::Term.new(taxonomy: doc.handle)
         model.locale = doc.locale
         item = doc.kind == "collections" ? model.collection_item : model.taxonomy_item
@@ -340,6 +362,13 @@ module Nibble
         record = succeed!(doc, Lifecycle.call(model, :create, attrs, actor: Principal.system, mode: @lifecycle_mode))
         @references.record!(doc, record)
         record
+      end
+
+      def create_block(doc)
+        block = Records::LibraryBlock.new(set_handle: doc.handle, locale: doc.locale, slug: doc.slug)
+        succeed!(doc, Lifecycle.call(block, :create, plain_values(doc, block), actor: Principal.system, mode: @lifecycle_mode))
+        @references.record!(doc, block)
+        block
       end
 
       def fill_references(doc, record)
@@ -360,10 +389,10 @@ module Nibble
           [ handle, field.fieldtype.carry_row_ids(record.values[handle], field.fieldtype.import(doc.data[handle], context)) ]
         end
         columns = doc.kind == "collections" ? doc.data.slice("published_at", "unpublish_at", "template", "position") : {}
-        return false if unchanged?(record, attrs, columns) && !moved?(record) && !(doc.kind == "collections" && doc.status == "published" && !record.live?)
+        return false if unchanged?(record, attrs, columns) && !moved?(record) && !(published?(doc) && !record.live?)
 
         succeed!(doc, Lifecycle.call(record, :save, attrs.merge(columns), actor: Principal.system, mode: @lifecycle_mode))
-        publish(doc, record) if doc.kind == "collections" && doc.status == "published"
+        publish(doc, record) if published?(doc)
         true
       end
 

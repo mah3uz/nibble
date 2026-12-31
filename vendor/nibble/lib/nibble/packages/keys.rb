@@ -4,6 +4,7 @@ module Nibble
       def initialize
         @entries = Records::Entry.kept.pluck(:id, :collection, :slug, :parent_id).to_h { |id, *rest| [ id, rest ] }
         @terms = Records::Term.kept.pluck(:id, :taxonomy, :slug).to_h { |id, *rest| [ id, rest ] }
+        @blocks = Records::LibraryBlock.kept.pluck(:id, :set_handle, :slug).to_h { |id, *rest| [ id, rest ] }
         @assets = Records::Asset.kept.pluck(:id, :folder, :filename).to_h { |id, *rest| [ id, rest ] }
       end
 
@@ -12,6 +13,7 @@ module Nibble
         when "entry" then entry_key(id)
         when "term" then term_key(id)
         when "asset" then asset_key(id)
+        when "block" then block_key(id)
         end
       end
 
@@ -33,6 +35,8 @@ module Nibble
 
         row.join("/")
       end
+
+      def block_key(id) = @blocks[id.to_i]&.join("/")
 
       def asset_key(id)
         row = @assets[id.to_i] or return nil

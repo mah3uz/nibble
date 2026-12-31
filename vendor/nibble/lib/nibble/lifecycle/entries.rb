@@ -41,7 +41,7 @@ module Nibble
         before = record.snapshot
         record.parent_id = attrs["parent_id"].presence&.to_i
         record.position = attrs["position"].to_i if attrs.key?("position")
-        record.uri = Uris.for(record)
+        address!
         invalid!(:parent_id, record.errors[:parent].first || record.errors.full_messages.first) unless record.save
 
         # A pending draft keeps its own copy of the structure; publishing it would move the entry back.
@@ -89,9 +89,7 @@ module Nibble
         snapshot = with_slug(incoming(record.draft&.data || before))
         return if @was_live && record.draft.nil? && snapshot == before
 
-        allowed = PUBLISHABLE.fetch(record.workflow)
-        invalid!(:base, "This entry needs approval before it can be published.") if allowed && !allowed.include?(workflow_state)
-
+        check_approval!
         snapshot["published_at"] = Time.current.utc.iso8601 if snapshot["published_at"].blank?
         published_at = parse_time(snapshot["published_at"]) or invalid!(:published_at, "isn't a valid date")
         check_expiry!(snapshot, published_at)
@@ -108,13 +106,13 @@ module Nibble
       end
 
       def unpublish
-        invalid!(:base, "Only published or scheduled entries can be unpublished.") unless %w[published scheduled].include?(record.status)
+        invalid!(:base, "Only a published or scheduled #{noun} can be unpublished.") unless %w[published scheduled].include?(record.status)
 
         before = record.snapshot
         from = record.status
         if record.draft
           record.assign_snapshot(record.draft.data)
-          record.uri = Uris.for(record)
+          address!
           remove_draft!
         end
         record.status = "unpublished"
@@ -176,6 +174,14 @@ module Nibble
       private
 
       def column_keys = Records::Entry::COLUMNS
+      def noun = "entry"
+      def reviewed = "An entry in #{record.collection.humanize}"
+      def address! = record.uri = Uris.for(record)
+
+      def check_approval!
+        allowed = PUBLISHABLE.fetch(record.workflow)
+        invalid!(:base, "This #{noun} needs approval before it can be published.") if allowed && !allowed.include?(workflow_state)
+      end
 
       def workflow_state
         return record.status unless record.live?
@@ -191,7 +197,7 @@ module Nibble
       def apply!(snapshot, full:)
         validate_fields!(snapshot, full:)
         record.assign_snapshot(stored(snapshot))
-        record.uri = Uris.for(record)
+        address!
         record.updated_by_id = actor&.id
         record.save!
       end
@@ -213,7 +219,7 @@ module Nibble
 
       def check_columns!(data)
         record.assign_snapshot(data)
-        record.uri = Uris.for(record)
+        address!
         valid = record.valid?
         errors = Lifecycle.error_hash(record)
         record.restore_attributes
@@ -235,10 +241,10 @@ module Nibble
       end
 
       def move_workflow(from_states, to)
-        invalid!(:base, "#{record.collection.humanize} don't go through review.") unless record.workflow == "review"
+        invalid!(:base, "#{reviewed} doesn't go through review.") unless record.workflow == "review"
 
         from = workflow_state
-        invalid!(:base, "An entry that is #{from.humanize(capitalize: false)} can't be moved to #{to.humanize(capitalize: false)}.") unless from_states.include?(from)
+        invalid!(:base, "#{noun == 'entry' ? 'An entry' : 'A block'} that is #{from.humanize(capitalize: false)} can't be moved to #{to.humanize(capitalize: false)}.") unless from_states.include?(from)
 
         if record.live?
           record.draft.update!(workflow_status: to)

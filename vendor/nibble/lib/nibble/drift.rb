@@ -17,6 +17,7 @@ module Nibble
         *scan.orphaned_parents.filter_map { |kind, handle, count| removed_parent(kind, handle, count) unless covered.parent?(kind, handle) },
         *scan.orphaned_blueprints.filter_map { |scope, blueprint, count| removed_blueprint(scope, blueprint, count) unless covered.blueprint?(scope, blueprint) },
         *scan.stranded.filter_map { |(scope, field), count| removed_field(scope, field, count) unless covered.field?(scope, field) },
+        *scan.orphaned_blocks.map { |handle, count| removed_kind(handle, count) },
         *scan.stranded_sets.map { |(scope, field, set), count| removed_set(scope, field, set, count) },
         *changed_types(scan, snapshot, covered)
       ]
@@ -56,6 +57,11 @@ module Nibble
 
     def removed_set(scope, field, set, count)
       Issue.new(source: scope, message: "set '#{set}' of #{field} was removed and #{count} #{'block'.pluralize(count)} still hold it; keep the set, or move those blocks first", level: :warning)
+    end
+
+    def removed_kind(handle, count)
+      Issue.new(source: "library/#{handle}", message: "#{count} shared #{'block'.pluralize(count)} #{count == 1 ? 'belongs' : 'belong'} to the set '#{handle}', which no longer has library: true, " \
+                                                      "so pages leave #{count == 1 ? 'it' : 'them'} out", level: :warning)
     end
 
     def changed_types(scan, snapshot, covered)
@@ -125,6 +131,8 @@ module Nibble
         end
       end
 
+      def orphaned_blocks = Records::LibraryBlock.kept.group(:set_handle).count.except(*Library.kinds(schema: @schema).keys)
+
       private
 
       def run
@@ -164,6 +172,8 @@ module Nibble
       def scan_drafts
         Records::Draft.includes(:record).find_each do |draft|
           record = draft.record or next
+          next if record.is_a?(Records::LibraryBlock)
+
           scope = record.respond_to?(:collection) ? "collections/#{record.collection}" : "taxonomies/#{record.taxonomy}"
           fields = types.dig(scope) or next
           tally(scope, fields, draft.data.to_h.except(*DRAFT_COLUMNS), count_held: false)

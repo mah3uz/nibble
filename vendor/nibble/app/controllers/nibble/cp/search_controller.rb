@@ -13,7 +13,7 @@ module Nibble
         term = params[:q].to_s.strip.downcase
         return [] if term.blank?
 
-        (collection_groups(term) + taxonomy_groups(term)).compact
+        (collection_groups(term) + taxonomy_groups(term) + library_groups(term)).compact
       end
 
       def collection_groups(term)
@@ -36,6 +36,14 @@ module Nibble
             item(record.title, record.uri, "/cp/taxonomies/#{taxonomy.handle}/terms/#{record.id}/edit", "taxonomy")
           end)
         end
+      end
+
+      def library_groups(term)
+        return [] unless Nibble::Library.any? && Nibble::Access.can?(Nibble::Current.user, "library.view")
+
+        like = "%#{Nibble::Records::LibraryBlock.sanitize_sql_like(term)}%"
+        blocks = Nibble::Records::LibraryBlock.kept.where("LOWER(title) LIKE ?", like).order(updated_at: :desc).limit(LIMIT)
+        [ group("Library", blocks.map { |block| item(block.title, block.kind&.title, "/cp/library/#{block.id}/edit", "library", block.status) }) ]
       end
 
       def matching(scope, term)

@@ -56,9 +56,9 @@ module Nibble
         nodes.each_with_index.map do |node, index|
           next node unless set_node?(node)
 
-          values = node.dig("attrs", "values").to_h
-          type = values["type"]
-          processed = set_fields(type, index).add_values(values).pre_process.values
+          type = node.dig("attrs", "values", "type")
+          values = row_content(type, node.dig("attrs", "values").to_h)
+          processed = row_set_fields(type, values, index).add_values(values).pre_process.values
           { "type" => "set", "attrs" => { "id" => node.dig("attrs", "id") || HasSets.generate_id,
                                           "enabled" => node.dig("attrs", "enabled") != false,
                                           "values" => values.except("enabled").merge(processed).merge("type" => type) } }
@@ -72,7 +72,7 @@ module Nibble
           next node unless set_node?(node)
 
           values = node.dig("attrs", "values").to_h
-          node.deep_merge("attrs" => { "values" => set_fields(values["type"], index).add_values(values).pre_process_validatable.values })
+          node.deep_merge("attrs" => { "values" => row_set_fields(values["type"], values, index).add_values(values).pre_process_validatable.values })
         end
       end
 
@@ -106,8 +106,9 @@ module Nibble
         structure = nodes.each_with_index.map do |node, index|
           next node unless set_node?(node)
 
-          values = node.dig("attrs", "values").to_h
-          processed = set_fields(values["type"], index).add_values(values).process.values
+          type = node.dig("attrs", "values", "type")
+          values = row_content(type, node.dig("attrs", "values").to_h)
+          processed = row_set_fields(type, values, index).add_values(values).process.values
           attrs = node["attrs"].except("enabled").merge("values" => values.merge(processed).compact)
           attrs["enabled"] = false if node.dig("attrs", "enabled") == false
           node.merge("attrs" => attrs)
@@ -134,7 +135,8 @@ module Nibble
             next if node.dig("attrs", "enabled") == false
 
             values = node.dig("attrs", "values").to_h
-            blocks << augment_set(values["type"], node.dig("attrs", "id"), values.except("type"), index, shallow:)
+            block = augment_set(values["type"], node.dig("attrs", "id"), values.except("type"), index, shallow:)
+            blocks << block if block
           else
             chunk << node
           end
@@ -154,8 +156,10 @@ module Nibble
         nodes = to_nodes(value)
         if sets?
           _, transferred = transfer_sets(value, ctx, direction)
-          nodes = nodes.each_with_index.map do |node, index|
-            transferred.key?(index) ? node.deep_merge("attrs" => { "values" => transferred[index] }) : node
+          nodes = nodes.each_with_index.filter_map do |node, index|
+            next node unless transferred.key?(index)
+
+            node.deep_merge("attrs" => { "values" => transferred[index] }) if transferred[index]
           end
         end
         move_images(nodes, ctx)

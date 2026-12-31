@@ -53,7 +53,7 @@ module Nibble
       def row_fields(field, row, index)
         return field.fieldtype.row_fields(index) if field.type == "grid"
 
-        field.fieldtype.set_fields(row["type"], index) if field.fieldtype.sets_config.key?(row["type"].to_s)
+        field.fieldtype.row_set_fields(row["type"], row, index) if field.fieldtype.sets_config.key?(row["type"].to_s)
       end
 
       def join(path, key) = [ path, key ].compact.join(".")

@@ -103,10 +103,13 @@ module Nibble
         return schema if depth >= MAX_DEPTH
 
         if field.type == "replicator" && field.fieldtype.sets_config.any?
-          sets = field.fieldtype.sets_config.map do |handle, set|
-            row = object(field.fieldtype.set_fields(handle), depth + 1)
-            row.merge("title" => set["display"] || handle.humanize, "properties" => { "type" => { "const" => handle } }.merge(row["properties"]),
-              "required" => [ "type", *row["required"] ])
+          sets = field.fieldtype.sets_config.flat_map do |handle, set|
+            fields = field.fieldtype.set_fields(handle)
+            title = set["display"] || handle.humanize
+            next [ set_row(handle, title, fields, depth) ] unless Nibble::Library.shares?(set)
+
+            shared = { "shared" => { "type" => "string", "description" => "The id of a shared block of this kind, from list_library, in place of the block's own fields" } }
+            [ set_row(handle, title, fields, depth), set_row(handle, "#{title}, shared", fields.only(Nibble::Library.own(set)), depth, shared) ]
           end
           schema.merge("items" => { "oneOf" => sets })
         elsif field.type == "grid" && field.get("fields").present?
@@ -114,6 +117,12 @@ module Nibble
         else
           schema
         end
+      end
+
+      def set_row(handle, title, fields, depth, extra = {})
+        row = object(fields, depth + 1)
+        row.merge("title" => title, "properties" => { "type" => { "const" => handle } }.merge(extra, row["properties"]),
+          "required" => [ "type", *extra.keys, *row["required"] ])
       end
 
       def known?(field) = HIDDEN.include?(field.type) || field.fieldtype.respond_to?(:json_schema) || TYPES.key?(field.type) || choice(field).present?

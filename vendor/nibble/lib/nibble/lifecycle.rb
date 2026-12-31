@@ -37,6 +37,7 @@ module Nibble
       "term" => "Nibble::Lifecycle::Terms",
       "global" => "Nibble::Lifecycle::Globals",
       "navigation" => "Nibble::Lifecycle::Navigation",
+      "block" => "Nibble::Lifecycle::Blocks",
       "asset" => "Nibble::Lifecycle::Assets"
     }.freeze
 
