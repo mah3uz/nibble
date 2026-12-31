@@ -44,11 +44,19 @@ module Nibble
       def dependencies(value) = super + asset_ids(value).map { |id| "asset:#{id}" }
 
       def pre_process_index(value) = value.to_s.gsub(/[#*`_>\[\]]/, "").squish.truncate(100).presence
-      def edit_text(value, pass) = pass.text(value)
+      def edit_text(value, pass) = pass.links? ? edit_links(value, pass) : pass.text(value)
       def search_text(value) = value.is_a?(String) ? Nibble::Markdown.text(value) : nil
       def ts_type = "string | null"
 
       private
+
+      def edit_links(value, pass)
+        value.to_s.gsub(LINK) do |link|
+          found = Regexp.last_match
+          start = found.begin(1) - found.begin(0)
+          link[0...start] + pass.link(found[1], words: link[/\A\[([^\]]*)\]/, 1]) + link[(start + found[1].length)..]
+        end
+      end
 
       # Stored as a reference rather than a URL, so an asset can move or be replaced without every document
       # that points at it going stale.

@@ -109,6 +109,11 @@ The dashboard's **Top missing pages** widget shows the first few — add it with
 - **Pages without a description of their own**, or with the same one as another page. Pages kept out of search engines are
   left alone.
 
+Each kind has its own tab with how many problems it has. Links to the same address are one problem: choose **In 17 places** to see
+where they are. **Replace everywhere** opens [Find and replace](entries.md#6-find-and-replace) with the address filled in, and
+**Add a redirect** sends its visitors to another page and leaves the links as they are. A link that is only in a menu is
+changed in the menu.
+
 **Open** takes you to the page, menu or picture to put it right. You see only what your role lets you open. Opening the screen
-checks again when the last check is more than a day old; **Check again** does it now. Links to other sites aren't followed, and
+checks again when the last check is more than a day old, or when links have been replaced or a redirect added since; **Check again** does it now. Links to other sites aren't followed, and
 pages your developer keeps in files aren't checked.

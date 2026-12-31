@@ -92,6 +92,14 @@ class Nibble::ContentCheckTest < ActiveSupport::TestCase
     assert_equal [ [ "Docs menu", "Our target" ] ], found("link").map { |one| one.values_at("title", "field") }
   end
 
+  test "one address linked in different ways is one problem, and a menu's links can't be replaced from here" do
+    article("One", "link" => "/gone")
+    article("Two", "notes" => "[a](/gone/)")
+    problem = Nibble::ContentCheck.problems(found("link")).sole
+
+    assert_equal [ %w[One Two], "/gone", "/gone" ], [ problem["places"].pluck("title"), problem["find"], problem["redirect"] ]
+  end
+
   test "people see only what they may open" do
     findings = [ { "ability" => "entries.articles.view" }, { "ability" => "globals.seo.edit" } ]
     users(:editor).roles.each { |role| role.update!(abilities: %w[entries.articles.*]) }

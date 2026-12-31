@@ -12,6 +12,7 @@ class Nibble::ReplaceTest < ActiveSupport::TestCase
       { "handle" => "line", "field" => { "type" => "text" } },
       { "handle" => "words", "field" => { "type" => "markdown" } },
       { "handle" => "link", "field" => { "type" => "text", "input_type" => "url" } },
+      { "handle" => "button", "field" => { "type" => "link" } },
       { "handle" => "kept", "field" => { "type" => "text", "edit_by" => "legal" } },
       { "handle" => "seo", "field" => { "type" => "seo" } },
       { "handle" => "rows", "field" => { "type" => "grid", "fields" => [ { "handle" => "cell", "field" => { "type" => "text" } } ] } },
@@ -141,5 +142,39 @@ class Nibble::ReplaceTest < ActiveSupport::TestCase
     assert_equal "Bolt news", term.reload.title
     undo(run)
     assert_equal "Acme news", term.reload.title
+  end
+
+  def linked(words, href) = { "type" => "paragraph", "content" => [ { "type" => "text", "text" => words, "marks" => [ { "type" => "bold" }, { "type" => "link", "attrs" => { "href" => href } } ] } ] }
+
+  test "links to a page change wherever they are and however they were written, and words that look the same don't" do
+    own = Nibble.config.url.to_s.chomp("/")
+    entry = article("line" => "Old is at /old", "link" => "#{own}/old/", "button" => "#{own}/old?a=1#top", "words" => "/old [this](/old#prices) and [that](/older) ![x](/old)",
+      "body" => [ linked("here", "/old/"), linked("there", "/old/page"), { "type" => "set", "attrs" => { "id" => "a1", "enabled" => true, "values" => { "type" => "note", "note" => "/old" } } } ])
+    before = entry.values
+    run = run_all("/old", "/new", links: true)
+    values = entry.reload.values
+
+    assert_equal [ "Old is at /old", "#{own}/new", "/new?a=1#top", "/old [this](/new#prices) and [that](/older) ![x](/old)" ], values.values_at("line", "link", "button", "words")
+    assert_equal [ "/new", "/old/page" ], values["body"].first(2).map { |node| node.dig("content", 0, "marks", 1, "attrs", "href") }
+    assert_equal "/old", values["body"].last.dig("attrs", "values", "note")
+    undo(run)
+    assert_equal before, entry.reload.values
+  end
+
+  test "a link to one section, another site or a page that was taken down is found only as it was asked for" do
+    article("button" => "/old#a", "words" => "[b](/old#b)")
+    article("title" => "Second", "link" => "https://elsewhere.test/old", "button" => "entry::999")
+    count = ->(find) { search(find, "/new", links: true).total }
+
+    assert_equal [ 1, 2, 1, 1, 0 ], [ "/old#a", "/old", "https://elsewhere.test/old", "entry::999", "https://elsewhere.test" ].map(&count)
+  end
+
+  test "links can't be replaced with nothing or with something a page mustn't link to" do
+    problem = ->(replace, links: true) { Nibble::Replace.problem({ "find" => "/old", "replace" => replace, "links" => links }) }
+
+    assert_match "Say where", problem.("")
+    assert problem.("javascript:alert(1)")
+    assert_nil problem.("/new")
+    assert_nil problem.("", links: false)
   end
 end

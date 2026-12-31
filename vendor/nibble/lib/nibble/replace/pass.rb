@@ -10,6 +10,7 @@ module Nibble
 
       def initialize(options, user:, keys: nil)
         @replacement = options["replace"].to_s
+        @address = Address.new(options["find"]) if options["links"]
         @pattern = pattern(options)
         @user = user
         @keys = keys&.to_set
@@ -23,7 +24,8 @@ module Nibble
         fields(fields, values)
       end
 
-      # Fieldtypes call these from edit_text: `fields` for the rows inside them, `text` for a string, `edits` for text in pieces.
+      # Fieldtypes call these from edit_text: `fields` for the rows inside them, `text` for a string, `edits` for text in pieces, `link`
+      # for an address. A pass changes either words or links, so the other kind comes back as it was.
       def fields(fields, values)
         fields.reject { |field| locked?(field, values) }.each_with_object(values.dup) do |field, edited|
           next unless values[field.handle]
@@ -40,12 +42,27 @@ module Nibble
         edits(value).reverse_each.with_object(value.dup) { |(from, to, words), edited| edited[from...to] = words }
       end
 
+      def links? = @address.present?
+
+      def link(href, words: "", full: false)
+        return href unless links? && href.is_a?(String) && @address.match?(href)
+
+        replacement = @address.replace(href, @replacement)
+        replacement = URI.join(Nibble.config.url.to_s, replacement).to_s if full && replacement.start_with?("/")
+        return href if replacement == href
+
+        key = note([ href, words ].join("\0"), 0, before: words.present? ? "#{words} → " : "", match: href)
+        @keys&.include?(key) ? replacement : href
+      end
+
       def edits(text)
+        return [] if links?
+
         kept = ranges(text, PROTECTED)
         ranges(text, @pattern).filter_map do |from, to|
           next if text[from...to] == @replacement || kept.any? { |start, stop| from < stop && to > start }
 
-          key = note(text, from, to)
+          key = note(text, from, before: text[0...from].last(AROUND), match: text[from...to], after: text[to..].first(AROUND))
           [ from, to, @replacement ] if @keys&.include?(key)
         end
       end
@@ -65,10 +82,10 @@ module Nibble
       end
 
       # Named by the passage it's in, so a passage edited since it was listed no longer answers to its key.
-      def note(text, from, to)
+      def note(text, from, before:, match:, after: "")
         base = Digest::SHA256.hexdigest([ *@path.map(&:handle), text, from ].join("\0")).first(16)
         key = "#{base}-#{@seen[base] += 1}"
-        @found << { "key" => key, "field" => @path.map(&:display).join(" › "), "before" => text[0...from].last(AROUND), "match" => text[from...to], "after" => text[to..].first(AROUND) }
+        @found << { "key" => key, "field" => @path.map(&:display).join(" › "), "before" => before, "match" => match, "after" => after }
         key
       end
 

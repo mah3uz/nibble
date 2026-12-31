@@ -12,6 +12,32 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+### What's new
+
+- **Content check, sorted by kind.** Each kind of problem has its own tab with a count, and long lists have pages, so every
+  problem can be reached. Links to the same address are one problem that names every place: **Replace everywhere** points
+  them all somewhere else, and **Add a redirect** opens with the address filled in. What you fix leaves the list the next time
+  you open it.
+- **Find and replace changes links too.** Tick **Links, not words** to find every link to a page, however its address was
+  written, and send them to another. It has the same preview, permissions and undo.
+- **Long imports and migrations say how far they have got.** `nibble:content:import`, `nibble:content:migrate` and
+  `nibble:prepare` print a line every few seconds once they have run for a while.
+- **`name_from` in `share_identical`** names each shared block after one of its text fields, such as its heading.
+- **`view: false` on a set** says the block around it draws it, so `nibble:check` no longer warns that it has no view.
+
+### Changed
+
+- **`share_identical` gives clearer names.** Tokens such as `{phone}` are left out, and two blocks that would have the same name
+  are told apart by the page they came from: `Our points (Home)` where it said `Our points (2)`.
+
+### Fixes
+
+- **Imports and content migrations are several times faster.** Pages with many blocks took most of the time, and
+  `share_identical` read every page even when few had the block.
+- **An import or migration in development no longer seems to hang at the end.** Two deliveries of the same changes ran at once,
+  and each waited for the other to let go of the database.
+- **Site health no longer says part of the site is down in development.** While `bin/dev` runs, Vite renders the pages.
+
 ## 0.26.1 — 2026-12-31 22:41 +0600
 
 ### Fixes

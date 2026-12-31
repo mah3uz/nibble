@@ -111,7 +111,7 @@ Command line: none. The task's definition is in `site/schema/tasks/`.
 | Database | it cannot be reached, or the release has migrations that have not run (run `bin/rails db:prepare`, or deploy) |
 | Queue | no worker has checked in; scheduled publishing has not run in five minutes (both fail); work has waited over five minutes, or there are failed jobs (both warn) |
 | Storage | the upload storage, local disk or S3, does not answer |
-| SSR | the server-side rendering process does not answer on its port |
+| SSR | the server-side rendering process does not answer on its port. While `bin/dev` runs, Vite renders the pages and this passes |
 
 Where a check does not apply (no job queue in development, rendering off) it says **skip**. Beside the checks it lists
 what the site runs on (Ruby, Rails, the environment) and its size: entries, terms, items in the trash and events

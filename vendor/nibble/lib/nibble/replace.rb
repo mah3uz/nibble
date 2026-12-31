@@ -2,7 +2,7 @@ module Nibble
   # Finds words across the site's content and changes the chosen ones, each record saved by its own rules.
   class Replace
     LIMIT = 1000
-    OPTIONS = %w[find replace match_case whole_words].freeze
+    OPTIONS = %w[find replace match_case whole_words links].freeze
 
     class << self
       def sources(user)
@@ -13,6 +13,14 @@ module Nibble
         rest << [ "library", "Library" ] if Library.any? && Access.can?(user, "library.edit")
         rest << [ "globals", "Site settings" ] if globals(user).any?
         entries.map { |item| [ "collections.#{item.handle}", item["title"] ] } + terms.map { |item| [ "taxonomies.#{item.handle}", item["title"] ] } + rest
+      end
+
+      # Why a search can't be carried out as asked, though its matches can be listed.
+      def problem(options)
+        return unless options["links"]
+        return "Say where the links should lead." if options["replace"].blank?
+
+        "Links lead to a page here, starting with /, or to a web, email or phone address." unless SafeUrl.safe?(options["replace"])
       end
 
       def for?(user) = sources(user).any?
@@ -94,7 +102,7 @@ module Nibble
     def mentions?(record)
       text, rest = +"", +""
       gather([ record.snapshot, record.try(:draft)&.data ], text, rest)
-      wanted = @options["find"].to_s.downcase
+      wanted = @options["links"] ? Address.new(@options["find"]).hint : @options["find"].to_s.downcase
       text.downcase.include?(wanted) || rest.downcase.include?(wanted)
     end
 
@@ -104,7 +112,7 @@ module Nibble
       when Array then value.each { |item| gather(item, text, rest) }
       when Hash
         text << value["text"] if value["type"] == "text" && value["text"].is_a?(String)
-        value.each { |key, item| gather(item, text, rest) unless key == "marks" }
+        value.each { |key, item| gather(item, text, rest) unless key == "marks" && !@options["links"] }
       end
     end
   end

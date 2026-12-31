@@ -208,5 +208,10 @@ left alone, and the result says so.
 It changes words in titles, text, blocks, search settings, shared blocks and site settings. It never changes links, web and
 email addresses, slugs or anything you may not edit. Menus aren't searched.
 
+**Links, not words** does the opposite: it finds links to one address and points them somewhere else, and leaves words alone.
+Type a page's address, such as `/old-page`, and every link to it is found, whether it was written with your site's name, with
+a slash at the end or to a section of that page. The new link keeps the section. An address on another site is found only as
+you type it.
+
 **Undo all**, on the result, puts back what the run changed, except a field somebody has edited since. Your last runs are listed
 under **Find and replace**, and are kept for 90 days.

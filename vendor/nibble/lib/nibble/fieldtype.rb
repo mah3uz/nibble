@@ -113,7 +113,7 @@ module Nibble
     def links(_raw) = []
     def pictures(_raw) = []
     def search_text(_raw) = nil
-    # The value with its words passed through a Replace::Pass, for find and replace; links, handles and choices stay out of it.
+    # The value with its words passed through a Replace::Pass, for find and replace: `text` for words, `link` for an address. Handles and choices stay out of it.
     def edit_text(value, _pass) = value
     def export(raw, _ctx = nil) = raw
     def import(value, _ctx = nil) = value

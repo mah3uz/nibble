@@ -177,6 +177,7 @@ module Nibble
 
         nodes = to_nodes(value)
         rows = set_rows(nodes).index_by { |row| row[:index] }
+        nodes = edit_links(nodes, pass) if pass.links?
         nodes = edit_words(nodes, pass) if nodes.any? { |node| INLINE_NODES.include?(node["type"]) }
         nodes.each_with_index.map do |node, index|
           rows[index] ? node.merge("attrs" => node["attrs"].merge("values" => edit_set_text(rows[index], pass))) : edit_node(node, pass)
@@ -216,6 +217,21 @@ module Nibble
           node = node.merge("content" => move_images(node["content"], ctx)) if node["content"].is_a?(Array)
           asset = node.dig("attrs", "asset")
           node["type"] == "image" && asset.present? ? node.deep_merge("attrs" => { "asset" => ctx.resolve("asset", asset) }) : node
+        end
+      end
+
+      def edit_links(nodes, pass)
+        nodes.map do |node|
+          next node unless node.is_a?(Hash)
+
+          node = node.merge("content" => edit_links(node["content"], pass)) if node["content"].is_a?(Array)
+          next node unless node["marks"].is_a?(Array)
+
+          node.merge("marks" => node["marks"].map do |mark|
+            next mark unless mark["type"] == "link" && mark.dig("attrs", "href") && mark.dig("attrs", "ref").blank?
+
+            mark.deep_merge("attrs" => { "href" => pass.link(mark["attrs"]["href"], words: node["text"].to_s) })
+          end)
         end
       end
 

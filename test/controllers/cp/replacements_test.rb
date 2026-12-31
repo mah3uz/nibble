@@ -23,6 +23,12 @@ class Nibble::Cp::ReplacementsTest < ActionDispatch::IntegrationTest
     assert_equal "Ask Acme today", entry.reload.values["summary"]
   end
 
+  test "an unsafe link is refused even when the form is skipped" do
+    post "/cp/find-replace", params: { find: "/old", replace: "javascript:alert(1)", links: "1", matches: { "entry:1" => [ "a" ] } }
+    assert_response :bad_request
+    assert_equal 0, Nibble::Records::TextReplacement.count
+  end
+
   test "a run belongs to whoever started it" do
     run = Nibble::Records::TextReplacement.create!(user: users(:editor), search: { "find" => "a" }, matches: {})
     sign_in_as users(:admin)

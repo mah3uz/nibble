@@ -5,21 +5,25 @@ module Nibble
     KINDS = %w[link section fact picture description].freeze
     STALE_AFTER = 1.day
     RUN_LIMIT = 30.minutes
-    KEY = "nibble/content_check".freeze
+    KEY = "nibble/content_check/2".freeze
     RUNNING_KEY = "nibble/content_check/running".freeze
     NAMED = 3
 
     class << self
       def last = Rails.cache.read(KEY)
       def running? = Rails.cache.exist?(RUNNING_KEY)
-      def stale? = last.nil? || last["at"] < STALE_AFTER.ago
+      def stale? = last.nil? || last["at"] < [ STALE_AFTER.ago, mended_at ].compact.max
+
+      # A redirect added or links replaced since the last check may have put right what it found.
+      def mended_at = [ Records::Redirect.maximum(:created_at), Records::TextReplacement.maximum(:updated_at) ].compact.max
 
       def start
         Jobs::CheckContent.perform_later if Rails.cache.write(RUNNING_KEY, true, unless_exist: true, expires_in: RUN_LIMIT)
       end
 
       def run!
-        Rails.cache.write(KEY, { "at" => Time.current, "findings" => new.findings })
+        at = Time.current
+        Rails.cache.write(KEY, { "at" => at, "findings" => new.findings })
       ensure
         Rails.cache.delete(RUNNING_KEY)
       end
@@ -29,6 +33,16 @@ module Nibble
       def visible_to(user, findings)
         allowed = Hash.new { |known, ability| known[ability] = Access.can?(user, ability) }
         findings.select { |finding| allowed[finding["ability"]] }
+      end
+
+      # One row per problem: links to the same address are one, however many places have them.
+      def problems(findings)
+        findings.group_by { |finding| finding["target"] || finding }.values.map do |same|
+          first = same.first
+          { "message" => first["message"], "places" => same.map { |finding| finding.slice("title", "field", "url") }.uniq,
+            "find" => (first["target"] if same.any? { |finding| finding["replaceable"] }),
+            "redirect" => (first["target"] if first["kind"] == "link" && first["target"].to_s.start_with?("/")) }
+        end
       end
 
       private
@@ -53,7 +67,7 @@ module Nibble
         fields.each do |field|
           field.fieldtype.links(field.value).uniq.each { |href| add_link(found, record, field.display, href) }
           field.fieldtype.pictures(field.value).each { |id, alt| pictures[id.to_i] << title(record) if alt.blank? }
-          Facts.unknown(field.value).each { |name| found << finding("fact", record, field.display, "Names #{name}, which isn't a setting that can be inserted, so it shows as written.") }
+          Facts.unknown(field.value).each { |name| found << finding("fact", record, field.display, "Names #{name}, which isn't a setting that can be inserted, so it shows as written.", target: name) }
         end
       end
       each_menu { |tree, label, href| add_link(found, tree, label, href) }
@@ -83,8 +97,8 @@ module Nibble
     end
 
     def add_link(found, record, field, href)
-      kind, message = @links.problem(href, from: record.try(:uri))
-      found << finding(kind, record, field, message) if kind
+      kind, message, target = @links.problem(href, from: record.try(:uri))
+      found << finding(kind, record, field, message, target:, replaceable: !record.is_a?(Records::NavigationTree) && !href.start_with?("#")) if kind
     end
 
     def undescribed_pictures(pictures)
@@ -113,8 +127,8 @@ module Nibble
       end
     end
 
-    def finding(kind, record, field, message)
-      { "kind" => kind, "title" => title(record), "field" => field, "message" => message, "url" => Cp::Related.edit_url(record), "ability" => ability(record) }
+    def finding(kind, record, field, message, **more)
+      { "kind" => kind, "title" => title(record), "field" => field, "message" => message, "url" => Cp::Related.edit_url(record), "ability" => ability(record), **more.stringify_keys }
     end
 
     def title(record)

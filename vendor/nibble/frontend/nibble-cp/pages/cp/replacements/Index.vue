@@ -5,6 +5,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import CpPanel from '@/components/cp/page/CpPanel.vue'
 import EmptyState from '@/components/cp/page/EmptyState.vue'
 import PageHeader from '@/components/cp/page/PageHeader.vue'
+import LinkUrlInput from '@/components/LinkUrlInput.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -23,8 +24,8 @@ type Group = { key: string; title: string; url: string; live: boolean; matches: 
 
 const props = defineProps<{
   sources: { value: string; label: string }[]
-  search: { find: string; replace: string; match_case: boolean; whole_words: boolean; in: string[] }
-  found: { total: number; truncated: boolean; limit: number; groups: Group[] } | null
+  search: { find: string; replace: string; match_case: boolean; whole_words: boolean; links: boolean; in: string[] }
+  found: { total: number; truncated: boolean; limit: number; problem: string | null; groups: Group[] } | null
   recent: RunSummary[]
 }>()
 
@@ -74,12 +75,13 @@ const outcome = computed(() =>
 )
 // What is ticked was listed for this search, so changing the search asks for a new list first.
 const stale = computed(() =>
-  (['find', 'replace', 'match_case', 'whole_words'] as const).some((key) => form[key] !== props.search[key]),
+  (['find', 'replace', 'match_case', 'whole_words', 'links'] as const).some((key) => form[key] !== props.search[key]),
 )
 
 const flags = () => ({
   match_case: form.match_case ? '1' : '0',
   whole_words: form.whole_words ? '1' : '0',
+  links: form.links ? '1' : '0',
 })
 function find() {
   router.get(
@@ -105,17 +107,33 @@ function replace() {
       <form class="space-y-5 text-sm" @submit.prevent="find">
         <div class="grid gap-5 sm:grid-cols-2">
           <div class="space-y-2">
-            <Label for="find">Find</Label>
-            <Input id="find" v-model="form.find" required autocomplete="off" />
+            <Label for="find">{{ form.links ? 'Find links to' : 'Find' }}</Label>
+            <Input
+              id="find"
+              v-model="form.find"
+              required
+              autocomplete="off"
+              :placeholder="form.links ? '/old-page' : undefined"
+            />
           </div>
           <div class="space-y-2">
             <Label for="replace">Replace with</Label>
-            <Input id="replace" v-model="form.replace" autocomplete="off" />
+            <LinkUrlInput
+              v-if="form.links"
+              id="replace"
+              v-model="form.replace"
+              placeholder="/new-page"
+              @submit="find"
+            />
+            <Input v-else id="replace" v-model="form.replace" autocomplete="off" />
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <label class="flex items-center gap-2"><Checkbox v-model="form.match_case" /> Match case</label>
-          <label class="flex items-center gap-2"><Checkbox v-model="form.whole_words" /> Whole words</label>
+          <label class="flex items-center gap-2"><Checkbox v-model="form.links" /> Links, not words</label>
+          <template v-if="!form.links">
+            <label class="flex items-center gap-2"><Checkbox v-model="form.match_case" /> Match case</label>
+            <label class="flex items-center gap-2"><Checkbox v-model="form.whole_words" /> Whole words</label>
+          </template>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button type="button" variant="outline" size="sm"
@@ -143,7 +161,11 @@ function replace() {
         v-if="!found.total"
         :icon="SearchX"
         title="No matches"
-        description="Only text you may edit is searched. Links, addresses and slugs are left alone."
+        :description="
+          search.links
+            ? 'Only content you may edit is searched, and menus aren’t. A link to a page finds every way of writing its address.'
+            : 'Only text you may edit is searched. Links, addresses and slugs are left alone.'
+        "
       />
       <EmptyState
         v-else-if="found.truncated"
@@ -157,11 +179,14 @@ function replace() {
         >
           <p role="status">
             <strong>{{ matchesLabel(found.total) }}</strong> in {{ pages(found.groups.length) }}
-            <span v-if="outcome && !stale" class="text-muted-foreground"> · {{ outcome }}</span>
+            <span v-if="found.problem && !stale" class="text-muted-foreground"> · {{ found.problem }}</span>
+            <span v-else-if="outcome && !stale" class="text-muted-foreground"> · {{ outcome }}</span>
             <span v-if="stale" class="text-muted-foreground"> · Find again to use what you changed</span>
           </p>
-          <Button class="ms-auto" :disabled="!chosenMatches || stale || busy" @click="replace">{{
-            search.replace ? `Replace ${matchesLabel(chosenMatches)}` : `Remove ${matchesLabel(chosenMatches)}`
+          <Button class="ms-auto" :disabled="!chosenMatches || stale || busy || !!found.problem" @click="replace">{{
+            search.replace || search.links
+              ? `Replace ${matchesLabel(chosenMatches)}`
+              : `Remove ${matchesLabel(chosenMatches)}`
           }}</Button>
         </div>
         <CpPanel v-for="group in found.groups" :key="group.key" flush>

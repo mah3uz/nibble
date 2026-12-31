@@ -69,6 +69,7 @@ module Nibble
       end
 
       def links(value) = [ value.presence ].compact
+      def edit_text(value, pass) = pass.link(value)
 
       def ts_type = "{ type: string; url: string; id?: string; title?: string } | null"
     end

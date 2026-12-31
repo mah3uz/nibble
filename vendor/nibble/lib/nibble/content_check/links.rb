@@ -5,37 +5,27 @@ module Nibble
       def initialize(pages:)
         @pages = pages
         @known = {}
-        @host = URI.parse(Nibble.config.url.to_s).host
       end
 
-      # nil, or [ kind, what's wrong ].
+      # nil, or [ kind, what's wrong, the address every link with this problem shares ].
       def problem(href, from: nil)
         href = href.to_s.strip
         type, id = LinkTypes.parse(href)
-        return missing_record(type, id) if type
+        return missing_record(type, id)&.push(href) if type
 
-        uri = local(href) or return
+        uri = LocalUrl.parse(href) or return
         path = uri.path.presence || from
         return if path.nil?
-        return [ "link", "Links to #{path}, which isn't on the site." ] unless exists?(path)
+        return [ "link", "Links to #{path}, which isn't on the site.", Uris.normalize(path) ] unless exists?(path)
 
         section = CGI.unescape(uri.fragment.to_s)
         return if section.empty? || section == "top"
 
         ids = @pages.ids(path) or return
-        [ "section", "Links to the section ##{section} of #{path}, which isn't on that page." ] unless ids.include?(section)
+        [ "section", "Links to the section ##{section} of #{path}, which isn't on that page.", "#{Uris.normalize(path)}##{uri.fragment}" ] unless ids.include?(section)
       end
 
       private
-
-      def local(href)
-        return unless href.match?(%r{\A(?:https?://|/|#)}i) && !href.start_with?("//")
-
-        uri = URI.parse(href)
-        uri if uri.host.nil? || uri.host == @host
-      rescue URI::InvalidURIError
-        nil
-      end
 
       def missing_record(type, id)
         return missing_own(type, id) if %w[entry term].include?(type)

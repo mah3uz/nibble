@@ -10,14 +10,14 @@ module Nibble
         render inertia: "cp/replacements/Index", props: {
           sources: Nibble::Replace.sources(Nibble::Current.user).map { |value, label| { value:, label: } },
           search: search.merge("in" => Array(params[:in])),
-          found: found && { total: found.total, truncated: found.truncated?, limit: Nibble::Replace::LIMIT, groups: found.truncated? ? [] : found.groups.map { |record, matches| group(record, matches) } },
+          found: found && { total: found.total, truncated: found.truncated?, limit: Nibble::Replace::LIMIT, problem: Nibble::Replace.problem(search), groups: found.truncated? ? [] : found.groups.map { |record, matches| group(record, matches) } },
           recent: runs.recent.limit(RECENT).map { |run| summary(run) }
         }
       end
 
       def create
         matches = params.require(:matches).permit!.to_h.transform_values { |keys| Array(keys).map(&:to_s) }.compact_blank
-        raise ActionController::BadRequest if search["find"].blank? || matches.empty? || matches.values.sum(&:size) > Nibble::Replace::LIMIT
+        raise ActionController::BadRequest if search["find"].blank? || Nibble::Replace.problem(search) || matches.empty? || matches.values.sum(&:size) > Nibble::Replace::LIMIT
 
         redirect_to cp_replacement_path(Nibble::Records::TextReplacement.start(Nibble::Current.user, search:, matches:))
       end
@@ -42,7 +42,7 @@ module Nibble
 
       def search
         @search ||= { "find" => params[:find].to_s, "replace" => params[:replace].to_s }
-          .merge(%w[match_case whole_words].index_with { |key| ActiveModel::Type::Boolean.new.cast(params[key]) || false })
+          .merge(%w[match_case whole_words links].index_with { |key| ActiveModel::Type::Boolean.new.cast(params[key]) || false })
       end
 
       def summary(run)
