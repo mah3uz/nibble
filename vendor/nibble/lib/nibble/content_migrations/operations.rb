@@ -2,8 +2,8 @@ module Nibble
   module ContentMigrations
     module Operations
       NAMES = %w[rename_field change_blueprint set_default set_value move_to_taxonomy delete_collection rename_collection move_field remove_field
-                 rename_navigation delete_navigation rename_global delete_global move_to_library].freeze
-      REMOVED = %w[move_to_library delete_collection rename_collection rename_navigation delete_navigation rename_global delete_global].freeze
+                 rename_navigation delete_navigation rename_global delete_global rename_taxonomy delete_taxonomy move_to_library].freeze
+      REMOVED = %w[move_to_library rename_taxonomy delete_taxonomy delete_collection rename_collection rename_navigation delete_navigation rename_global delete_global].freeze
       COLUMNS = %w[title slug].freeze
 
       module_function
@@ -226,6 +226,60 @@ module Nibble
       end
 
       # Carried into a handle that already holds records, the old permissions would reach those records too.
+      def rename_taxonomy(args)
+        from, to = args.values_at("from", "to")
+        terms = Records::Term.where(taxonomy: from)
+        count = terms.count
+        merged = Records::Term.where(taxonomy: to).exists?
+        clash = terms.kept.find { |term| Records::Term.kept.exists?(taxonomy: to, locale: term.locale, slug: term.slug) }
+        raise Error, "rename_taxonomy: #{to} already has a term at '#{clash.slug}' in #{clash.locale}; merge or rename one of them first" if clash
+
+        terms.update_all(taxonomy: to, updated_at: Time.current)
+        Records::Term.kept.where(taxonomy: to).find_each { |term| Search.index_record(term) }
+        message = "rename #{from} to #{to}#{carry_permissions(Records::Term, from, to, merged)}"
+        beside_entries(from).each do |entries|
+          Records::Relation.where(source_type: "entry", source_id: entries.select(:id), field: from).update_all(field: to)
+          change_records(entries, message) { |data, _| data.key?(from) ? data.except(from).merge(to => Array(data[to]) | Array(data[from])) : data }
+        end
+        PageCache.purge("taxonomy:#{from}", "taxonomy:#{to}")
+        [ message, count ]
+      end
+
+      def delete_taxonomy(args)
+        handle = args["taxonomy"]
+        terms = Records::Term.where(taxonomy: handle)
+        count = terms.count
+        relations = Records::Relation.where(target_type: "term", target_id: terms.select(:id))
+        used = relations.in_use.distinct.pluck(:source_type, :source_id).size
+        raise Error, "delete_taxonomy: #{used} #{'record'.pluralize(used)} still #{used == 1 ? 'uses' : 'use'} terms of #{handle}; add force: true to delete them anyway" if used.positive? && args["force"] != true
+
+        relations.delete_all
+        terms.find_each do |term|
+          Search.remove(term)
+          [ Records::Draft, Records::Revision ].each { |model| model.where(record_type: "term", record_id: term.id).delete_all }
+          Records::Relation.where(source_type: "term", source_id: term.id).delete_all
+        end
+        terms.delete_all
+        beside_entries(handle).each { |entries| change_records(entries, "delete #{handle}") { |data, _| data.except(handle) } }
+        Abilities.carry!("term", handle, nil)
+        PageCache.purge("taxonomy:#{handle}")
+        [ "delete #{handle}", count ]
+      end
+
+      # A taxonomy the sidebar adds keeps its terms on the entry under its own handle, unless a blueprint has a field of that name.
+      def beside_entries(handle)
+        Nibble.schema.collections.reject { |item| item["files"].present? }.flat_map do |item|
+          Nibble.schema.blueprints_for(item).filter_map do |blueprint|
+            next if Blueprint.for(blueprint).fields.handles.include?(handle)
+
+            Records::Entry.where(collection: item.handle, blueprint: blueprint.handle)
+          end
+        end
+      end
+
+      def rename_taxonomy_problem(args, _item) = rename_problem(:taxonomies, "taxonomy", args)
+      def delete_taxonomy_problem(args, _item) = delete_problem(:taxonomies, "taxonomy", args["taxonomy"])
+
       def carry_permissions(model, from, to, merged)
         dropped = Abilities.carry!(model.record_type, from, merged ? nil : to)
         holders = dropped == 1 ? "role or app" : "roles and apps"

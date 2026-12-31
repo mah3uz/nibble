@@ -321,6 +321,24 @@ Blocks that point at nothing, at several entries or at one that isn't published 
 names their pages. Drafts change too. Run it while the set still has `field`; in a later release, take the field out of
 the set and delete the collection with [`delete_collection`](#46-delete_collection).
 
+### 4.13 `rename_taxonomy` and `delete_taxonomy`
+
+```yaml
+- rename_taxonomy: { from: tags, to: topics }
+- delete_taxonomy: { taxonomy: regions }
+```
+
+`rename_taxonomy` moves every term to the taxonomy's new handle. Rename its file first, and the handle in each
+collection's `taxonomies`. Entries keep their terms, and roles, connected apps and **Agent access** keep their
+permissions. A term whose slug the new taxonomy already has stops the migration, which names it.
+
+`delete_taxonomy` deletes the terms of a taxonomy that is no longer in the schema, and takes its permissions out of every
+role and connected app. While something still uses one of its terms it refuses and says how many do; `force: true`
+deletes them anyway. There is no trash to restore from.
+
+A blueprint field that chose from the taxonomy is separate: change its `taxonomies`, or remove it with
+[`remove_field`](#48-remove_field).
+
 ## 5. Changing a field's type
 
 Nibble records the type of every field it has served. When a field's type changes — `text` to `integer`, say —

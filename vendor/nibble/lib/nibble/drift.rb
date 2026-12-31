@@ -79,7 +79,7 @@ module Nibble
     end
 
     class Coverage
-      PARENTS = { "collections" => "collection", "globals" => "global", "navigation" => "navigation" }.freeze
+      PARENTS = { "collections" => "collection", "taxonomies" => "taxonomy", "globals" => "global", "navigation" => "navigation" }.freeze
 
       def initialize(migrations)
         @operations = migrations.flat_map(&:operations).map { |operation| [ operation.keys.first.to_s, operation.values.first.to_h.stringify_keys ] }
@@ -93,7 +93,7 @@ module Nibble
           (name == "rename_field" && args["from"] == field) ||
             (name == "move_to_taxonomy" && [ args["field"], args["to"] || args["taxonomy"] ].include?(field)) ||
             (%w[move_field remove_field].include?(name) && args["field"] == field)
-        end
+        end || (scope.start_with?("collections/") && parent?("taxonomies", field))
       end
 
       def blueprint?(scope, blueprint)

@@ -241,6 +241,24 @@ module NibbleRecordsHelper
     result.record
   end
 
+  def replace_taxonomy(from, to = nil)
+    schema = @nibble_themes.join("records/schema")
+    schema.glob("{collections,blueprints/collections}/**/*.yml").each do |file|
+      data = YAML.safe_load(file.read)
+      data["taxonomies"] = [ to ].compact if data["taxonomies"]
+      Array(data.dig("tabs", "main", "sections")).each { |section| section["fields"].reject! { |field| field["handle"] == from } }
+      file.write(data.to_yaml)
+    end
+    if to
+      FileUtils.mv(schema.join("taxonomies/#{from}.yml"), schema.join("taxonomies/#{to}.yml"))
+      FileUtils.mv(schema.join("blueprints/taxonomies/#{from}"), schema.join("blueprints/taxonomies/#{to}"))
+    else
+      schema.join("taxonomies/#{from}.yml").delete
+      FileUtils.rm_rf(schema.join("blueprints/taxonomies/#{from}"))
+    end
+    Nibble.reset_schema!
+  end
+
   def create_term(title, taxonomy: "tags")
     result = lifecycle(Nibble::Records::Term.new(taxonomy:), :create, "title" => title)
     assert result.ok?, "term create failed: #{result.errors}"

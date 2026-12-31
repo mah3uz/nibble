@@ -903,4 +903,42 @@ class Nibble::ContentMigrationsTest < ActiveSupport::TestCase
     assert_nil block.data["words"]
     assert_equal "dark", block.data["tone"], "what the entry never decided still comes from the row"
   end
+
+  test "a renamed taxonomy keeps its terms, and the entries, roles and apps that use them" do
+    term = create_term("Pricing")
+    guide = create_entry("docs", { "title" => "Rates", "body" => "Text", "tags" => [ term.id.to_s ] })
+    role = Nibble::Role.create!(handle: "tagger", title: "Tagger", abilities: %w[terms.tags.edit terms.*.view])
+    replace_taxonomy("tags", "topics")
+    migration("2026_12_31_topics", { "rename_taxonomy" => { "from" => "tags", "to" => "topics" } })
+    assert_empty Nibble::Drift.issues.map(&:message), "a migration that answers the check isn't asked for again"
+
+    run_migrations
+
+    assert_equal "topics", term.reload.taxonomy
+    assert_equal({ "topics" => [ term.id.to_s ] }, guide.reload.data.slice("tags", "topics"))
+    assert_equal [ guide.id ], Nibble::Records::Relation.where(target_type: "term", target_id: term.id, field: "topics").pluck(:source_id)
+    assert_equal %w[terms.*.view terms.topics.edit], role.reload.abilities.sort
+    assert_empty Nibble::Drift.issues.map(&:message)
+  end
+
+  test "a taxonomy whose terms are in use is deleted only when told to, and then nothing points at them" do
+    term = create_term("Pricing")
+    guide = create_entry("docs", { "title" => "Rates", "body" => "Text", "tags" => [ term.id.to_s ] })
+    role = Nibble::Role.create!(handle: "tagger", title: "Tagger", abilities: %w[terms.tags.edit terms.*.view])
+    replace_taxonomy("tags")
+    migration("2026_12_31_drop", { "delete_taxonomy" => { "taxonomy" => "tags" } })
+
+    error = assert_raises(Nibble::Error) { run_migrations }
+    assert_match "1 record still uses terms of tags; add force: true", error.message
+    assert Nibble::Records::Term.exists?(term.id)
+
+    migration("2026_12_31_drop", { "delete_taxonomy" => { "taxonomy" => "tags", "force" => true } })
+    run_migrations
+
+    assert_not Nibble::Records::Term.exists?(term.id)
+    assert_not guide.reload.data.key?("tags")
+    assert_empty Nibble::Records::Relation.where(target_type: "term", target_id: term.id)
+    assert_equal %w[terms.*.view], role.reload.abilities
+    assert_empty Nibble::Drift.issues.map(&:message)
+  end
 end

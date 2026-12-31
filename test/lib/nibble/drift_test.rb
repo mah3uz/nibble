@@ -163,4 +163,11 @@ class Nibble::DriftTest < ActiveSupport::TestCase
     assert(allowed.warnings.any? { |warning| warning.message.include?("intro was removed") })
     assert(allowed.problems.none? { |problem| problem.message.include?("intro was removed") })
   end
+
+  test "a removed taxonomy names the migrations that answer it in full" do
+    create_term("Pricing")
+    replace_taxonomy("tags")
+
+    assert_includes issues, "taxonomies/tags: taxonomy 'tags' was removed and 1 record still belong to it; add a rename_taxonomy or delete_taxonomy migration in site/schema/migrations"
+  end
 end

@@ -59,6 +59,9 @@ since would go with it.
 - **Date and time fields name their time zone**, and show the site's time too when it differs from yours.
 - **`record.deleted`** is sent to webhooks and event subscribers when something is deleted for good, and recorded in the
   audit log. A webhook listening to `record.*` receives it too.
+- **`rename_taxonomy` and `delete_taxonomy`**, content migrations for a taxonomy that left the schema. Entries, roles and
+  connected apps follow a rename; a delete refuses while its terms are in use, unless told `force: true`. `nibble:check`
+  now names both.
 
 ### What's fixed
 
@@ -86,6 +89,10 @@ since would go with it.
 - **Full screen shows where it helps. A grid or replicator offers **Full screen** only once it has rows; a field that
   hides its label shows its actions in its section's header, beside **Add**; the full-screen icons are plain corner
   frames.
+- **A large import or migration updates everything it changed.** Search, cached pages, notifications and webhooks followed
+  only the first hundred or so changes made at once; the rest waited for a later change. All are now delivered, one that fails no longer
+  holds back the others, and the publishing schedule picks up any left behind by a stopped process.
+- **The Parent box shows the parent's title** when a page is opened, instead of saying it was deleted.
 
 ## 0.25.0 — 2026-10-30 23:27 +0600
 

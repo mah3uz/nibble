@@ -2,8 +2,10 @@ module Nibble
   module ContentMigrations
     # Roles and app grants name schema handles, so a handle a migration renames or deletes takes its permissions with it.
     module Abilities
-      PREFIXES = { "entry" => %w[entries workflow.approve], "navigation" => %w[navigation], "global" => %w[globals] }.freeze
-      TYPES = { "collection" => "entry", "navigation" => "navigation", "global" => "global" }.freeze
+      PREFIXES = { "entry" => %w[entries workflow.approve], "term" => %w[terms], "navigation" => %w[navigation], "global" => %w[globals] }.freeze
+      TYPES = { "collection" => "entry", "taxonomy" => "term", "navigation" => "navigation", "global" => "global" }.freeze
+
+      AREAS = { "entry" => "entries", "term" => "terms" }.freeze
 
       module_function
 
@@ -24,7 +26,7 @@ module Nibble
             abilities != record.abilities && record.update_columns(abilities:, updated_at: Time.current)
           end
         end
-        carry_agent_access(from, to) if type == "entry"
+        AREAS[type].try { |area| carry_agent_access(area, from, to) }
         changed
       end
 
@@ -42,15 +44,15 @@ module Nibble
         end
       end
 
-      # Each collection has its own row in the site's Agent access settings; left behind, the new handle falls back to
+      # Each collection and taxonomy has its own row in the site's Agent access settings; left behind, the new handle falls back to
       # the defaults, which can allow what an administrator had turned off.
-      def carry_agent_access(from, to)
+      def carry_agent_access(area, from, to)
         settings = AgentAccess.settings
         areas = settings["areas"].to_h
-        return unless areas.key?("entries.#{from}")
+        return unless areas.key?("#{area}.#{from}")
 
-        moved = areas.delete("entries.#{from}")
-        areas["entries.#{to}"] = moved if to
+        moved = areas.delete("#{area}.#{from}")
+        areas["#{area}.#{to}"] = moved if to
         Records::Setting.write(AgentAccess::KEY, settings.merge("areas" => areas))
       end
     end

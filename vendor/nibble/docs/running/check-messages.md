@@ -101,6 +101,7 @@ These run against the database, so a build with no database does not show them.
 | `<scope>: <field> changed from A to B and N records hold a value` | the field's type changed under stored values | write a migration to convert them |
 | `blueprint '…' was removed and N records still use it` | as above, for a whole blueprint | add a `change_blueprint` migration |
 | `collection '…' was removed and N records still belong to it` | a collection left the schema with entries in it | restore it, or add a `rename_collection` or `delete_collection` migration |
+| `taxonomy '…' was removed and N records still belong to it` | a taxonomy left the schema with terms in it | restore it, or add a `rename_taxonomy` or `delete_taxonomy` migration |
 | `global set '…' was removed and N records still belong to it` | a global set left the schema with values saved in it | restore it, or add a `rename_global` or `delete_global` migration |
 | `navigation '…' has a menu saved in N locales but isn't in the schema …` (warning) | a navigation left the schema with its menus still stored; nothing shows them | restore it, or add a `rename_navigation` or `delete_navigation` migration |
 | `site/schema/migrations: …` | a pending content migration is invalid | fix the migration file named |
