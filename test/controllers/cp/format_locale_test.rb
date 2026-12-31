@@ -8,7 +8,10 @@ class Nibble::Cp::FormatLocaleTest < ActionDispatch::IntegrationTest
     @config = Nibble.config
   end
 
-  teardown { Nibble.config = @config }
+  teardown do
+    Nibble.config = @config
+    Nibble.reset_schema!
+  end
 
   def format_locale(accept_language: nil)
     get cp_root_path, headers: accept_language ? { "Accept-Language" => accept_language } : {}
