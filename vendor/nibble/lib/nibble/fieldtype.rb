@@ -104,6 +104,9 @@ module Nibble
 
     def relations(_raw) = []
     def dependencies(_raw) = []
+    # What the content check follows: the addresses a value links to, and its images as [ asset id, own alt text ].
+    def links(_raw) = []
+    def pictures(_raw) = []
     def search_text(_raw) = nil
     def export(raw, _ctx = nil) = raw
     def import(value, _ctx = nil) = value

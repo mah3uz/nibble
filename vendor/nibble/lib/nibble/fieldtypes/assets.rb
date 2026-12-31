@@ -69,6 +69,8 @@ module Nibble
       def preload = { "data" => find(items(field&.value).map { |item| item["asset"] }), "max_files" => config("max_files"), "mode" => config("mode") }
 
       def pre_process_index(value) = find(items(value).map { |item| item["asset"] }).map { |asset| asset.slice("id", "title", "url", "thumbnail") }
+      def pictures(value) = config("alt") == "none" ? [] : items(value).filter_map { |item| item.values_at("asset", "alt") if item["asset"].present? }
+
       def export(value, ctx = nil) = transfer(value, ctx) { |item, key| item["alt"].present? ? { "asset" => key, "alt" => item["alt"] } : key }
       def import(value, ctx = nil) = transfer(value, ctx) { |item, id| { "asset" => id, "alt" => item["alt"] }.compact_blank }
       def relations(value) = items(value).map { |item| [ "asset", item["asset"] ] }

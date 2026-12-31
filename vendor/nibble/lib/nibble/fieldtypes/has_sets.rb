@@ -115,6 +115,8 @@ module Nibble
 
       def set_search_text(value) = nested_set_values(value, :search_text).compact_blank.join(" ").presence
       def dependencies(value) = nested_set_values(value, :dependencies)
+      def links(value) = nested_set_values(value, :links)
+      def pictures(value) = nested_set_values(value, :pictures)
 
       def nested_set_values(value, method)
         set_value_rows(value).flat_map do |row|
@@ -134,6 +136,7 @@ module Nibble
         when :search_text
           block = Library.block(id, row[:type]) or return []
           block.shown_fields.add_values(block.values).map { |field| field.fieldtype.search_text(field.value) }
+        else []
         end
       end
 

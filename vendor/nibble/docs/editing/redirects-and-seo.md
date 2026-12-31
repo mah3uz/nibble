@@ -16,6 +16,7 @@ After reading this guide, you will know:
 - What happens to old links when a page moves.
 - How to add a redirect of your own.
 - How to find the addresses visitors ask for and do not find.
+- How to find broken links and undescribed pictures before a visitor does.
 
 ## 1. On each entry
 
@@ -96,3 +97,17 @@ tick several to dismiss them together.
 
 The dashboard's **Top missing pages** widget shows the first few — add it with
 **Customize** on the dashboard.
+
+## 5. Find problems before visitors do
+
+**Tools → Content check** looks through what visitors see now, and lists:
+
+- **Links that lead nowhere:** links in text, buttons, blocks and menus to a page that was taken down or never existed.
+- **Links to a missing section:** a link such as `/pricing#teams` when that page has no `teams` section any more.
+- **Pictures without alt text**, each with the pages that show it.
+- **Pages without a description of their own**, or with the same one as another page. Pages kept out of search engines are
+  left alone.
+
+**Open** takes you to the page, menu or picture to put it right. You see only what your role lets you open. Opening the screen
+checks again when the last check is more than a day old; **Check again** does it now. Links to other sites aren't followed, and
+pages your developer keeps in files aren't checked.

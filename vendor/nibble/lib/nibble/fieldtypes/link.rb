@@ -68,6 +68,8 @@ module Nibble
         type ? [ [ type, id ] ] : []
       end
 
+      def links(value) = [ value.presence ].compact
+
       def ts_type = "{ type: string; url: string; id?: string; title?: string } | null"
     end
   end

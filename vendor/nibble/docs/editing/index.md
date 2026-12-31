@@ -41,7 +41,7 @@ addresses visitors asked for and did not find. See [Fix search results, share ca
 |---|---|
 | **Content** | each collection — Tidewater's Help centre, Pages and Blog — its label lists, Authors and Topics, and Assets |
 | **Structure** | Site settings and Navigation — the site's settings and menus |
-| **Tools** | Forms, Types, Trash, Redirects, Webhooks, Updates and Utilities |
+| **Tools** | Forms, Types, Trash, Redirects, Content check, Webhooks, Updates and Utilities |
 | **Users** | Users, Roles, API tokens and Agent access |
 
 **Types** is a read-only map of the fields each kind of content has. Look there to see what a page type holds; you can't change anything on it.
@@ -130,4 +130,5 @@ here would be replaced the next time the site is updated. Ask whoever writes it.
 | Set up two-factor sign-in | [Turn on two-factor sign-in](your-account.md#3-turn-on-two-factor-sign-in) |
 | Send a page live on a date | [Scheduling](publishing.md#31-scheduling) |
 | Fix a link that leads nowhere | [Missing pages](redirects-and-seo.md#4-missing-pages) |
+| Find broken links and pictures without alt text | [Content check](redirects-and-seo.md#5-find-problems-before-visitors-do) |
 | Export or erase one person's data | [Find or erase one person's data](form-submissions.md#6-find-or-erase-one-persons-data) |

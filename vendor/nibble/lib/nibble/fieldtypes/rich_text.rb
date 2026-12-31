@@ -167,6 +167,8 @@ module Nibble
       end
 
       def relations(value) = super + image_assets(value).map { |id| [ "asset", id ] }
+      def links(value) = super + find_links(to_nodes(value))
+      def pictures(value) = super + find_images(to_nodes(value)).filter_map { |node| node["attrs"].to_h.values_at("asset", "alt") if node.dig("attrs", "asset").present? }
       def dependencies(value) = super + image_assets(value).map { |id| "asset:#{id}" }
 
       def search_text(value) = [ plain_text(to_nodes(value)).presence, (set_search_text(value) if sets?) ].compact.join(" ").presence
@@ -251,6 +253,13 @@ module Nibble
       end
 
       def image_assets(value) = find_images(to_nodes(value)).filter_map { |node| node.dig("attrs", "asset").presence&.to_s }.uniq
+
+      def find_links(nodes)
+        nodes.select { |node| node.is_a?(Hash) }.flat_map do |node|
+          own = Array(node["marks"]).filter_map { |mark| mark.dig("attrs", "href") if mark["type"] == "link" && mark.dig("attrs", "ref").blank? }
+          own + find_links(Array(node["content"]))
+        end
+      end
 
       def find_images(nodes)
         nodes.flat_map { |node| node.is_a?(Hash) ? (node["type"] == "image" ? [ node ] : find_images(Array(node["content"]))) : [] }

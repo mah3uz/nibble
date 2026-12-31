@@ -4,6 +4,9 @@ module Nibble
       ASSET_URL = %r{nibble://asset/([^\s)"']+)}
       PAGE_URL = %r{nibble://page/([^\s)"'#]+)(#[^\s)"']*)?}
 
+      LINK = %r{(?<!!)\[[^\]]*\]\(<?((?:https?:/)?[/#][^\s)>]*)}
+      PICTURE = %r{!\[([^\]]*)\]\(nibble://asset/([^\s)"']+)}
+
       self.categories = %w[text structured]
       self.contract_samples = [ "## Heading\n\nSome **text**.", nil ]
       self.keywords = %w[markdown text prose docs]
@@ -35,6 +38,8 @@ module Nibble
       def export(value, ctx = nil) = transfer(value, ctx)
 
       def relations(value) = super + asset_ids(value).map { |id| [ "asset", id ] }
+      def links(value) = value.to_s.scan(LINK).flatten
+      def pictures(value) = value.to_s.scan(PICTURE).map { |alt, id| [ id, alt ] }
       def dependencies(value) = super + asset_ids(value).map { |id| "asset:#{id}" }
 
       def pre_process_index(value) = value.to_s.gsub(/[#*`_>\[\]]/, "").squish.truncate(100).presence

@@ -37,6 +37,17 @@ module Nibble
         flatten(nodes).select { |node| RECORD_LINKS.include?(node["type"]) }
       end
 
+      def each_link
+        menu = self.menu
+        flatten(tree.to_a).each do |node|
+          yield node, "#{node['type']}#{LinkTypes::SEPARATOR}#{node['id']}" if RECORD_LINKS.include?(node["type"])
+          yield node, node["url"] if node["url"].present? && node["type"] == "url"
+          menu.fields_for(self.class.kind(node)).add_values(node["fields"].to_h.stringify_keys).each do |field|
+            field.fieldtype.links(field.value).each { |href| yield node, href }
+          end
+        end
+      end
+
       def show_dates
         flatten(tree.to_a).flat_map { |node| node.values_at("show_from", "show_until") }.compact_blank.map { |value| self.class.time(value) }.uniq
       end

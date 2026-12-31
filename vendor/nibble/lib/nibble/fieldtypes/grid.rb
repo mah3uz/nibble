@@ -74,6 +74,8 @@ module Nibble
 
       def relations(value) = nested_row_values(value, :relations)
       def dependencies(value) = nested_row_values(value, :dependencies)
+      def links(value) = nested_row_values(value, :links)
+      def pictures(value) = nested_row_values(value, :pictures)
       def import(value, ctx = nil) = transfer(value, ctx, :import)
       def carry_row_ids(stored, incoming) = HasSets.carry_ids(stored, incoming)
       def export(value, ctx = nil) = transfer(value, ctx, :export)

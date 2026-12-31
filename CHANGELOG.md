@@ -86,6 +86,9 @@ since would go with it.
 - **Keep settings out of a writer's way, or out of their hands.** `advanced: true` folds a field under **Advanced**.
   `edit_by: tracking` lets only people whose role has **Change tracking fields** change it, wherever the change comes
   from: the editor, a bulk edit, a restored version or an app.
+- **Content check.** **Tools → Content check** lists links inside the site that lead nowhere, links to a section that
+  is gone, pictures without alt text and pages without a description of their own, each with a way to open it. The
+  asset library can be filtered to pictures without alt text.
 
 ### What's fixed
 

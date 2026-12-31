@@ -28,7 +28,7 @@ After reading this guide, you will know:
 - **Upload**, or drag files onto the page. Several at once is fine.
 - **Create Folder** to organise them — `product/`, `team/` and `blog/`, say. Point at a folder and choose its **⋯**
   menu to **Rename** or **Delete** it.
-- **Search** finds files by name, title and alt text; **Filters** narrow by type.
+- **Search** finds files by name, title and alt text; **Filters** narrow by type, use or missing alt text.
 - Switch between a grid of thumbnails and a list with the buttons at the top right.
 
 What may be uploaded, and how large, is set by the site. If a file is refused, the message says which rule it broke.

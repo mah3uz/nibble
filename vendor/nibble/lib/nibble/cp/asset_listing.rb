@@ -76,6 +76,7 @@ module Nibble
         if types.any?
           scope = scope.where(types.map { |type| Records::Asset.arel_table[:filename].lower.matches("%.#{Records::Asset.sanitize_sql_like(type)}") }.reduce(:or))
         end
+        scope = scope.where(kind: "image", alt: [ nil, "" ]) if params[:alt] == "missing"
         scope = scope.where.not(id: Records::Relation.where(target_type: "asset").select(:target_id)) if params[:usage] == "unused"
         scope = scope.where(id: Records::Relation.where(target_type: "asset").select(:target_id)) if params[:usage] == "used"
         scope
@@ -103,7 +104,9 @@ module Nibble
           { "handle" => "kind", "label" => "Type", "type" => "select", "value" => params[:kind].presence,
             "options" => [ *Assets::KINDS.keys, "file" ].map { |kind| { "value" => kind, "label" => kind == "svg" ? "SVG" : kind.capitalize } } },
           { "handle" => "usage", "label" => "Usage", "type" => "select", "value" => params[:usage].presence,
-            "options" => [ { "value" => "used", "label" => "Used" }, { "value" => "unused", "label" => "Unused" } ] }
+            "options" => [ { "value" => "used", "label" => "Used" }, { "value" => "unused", "label" => "Unused" } ] },
+          { "handle" => "alt", "label" => "Alt text", "type" => "select", "value" => params[:alt].presence,
+            "options" => [ { "value" => "missing", "label" => "Missing" } ] }
         ]
       end
 

@@ -151,6 +151,7 @@ Rails.application.routes.draw do
         member { post :restore }
       end
     end
+    resource :content_check, only: %i[show create], path: "content-check", controller: "content_check"
     resources :trash, only: :index do
       member do
         post :restore
