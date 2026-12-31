@@ -1,7 +1,13 @@
 import { onMounted, ref } from 'vue'
+import { isShared, ownFields, type SharedSummary } from './library'
 import type { PublishSet, PublishSetGroup } from './types'
 
-export type CopiedSet = { type: string; values: Record<string, unknown>; meta: Record<string, unknown> }
+export type CopiedSet = {
+  type: string
+  values: Record<string, unknown>
+  meta: Record<string, unknown>
+  block?: SharedSummary
+}
 
 const KEY = 'nibble:copied-set'
 const copied = ref<CopiedSet | null>(null)
@@ -15,7 +21,12 @@ export function parseCopiedSet(raw: string | null): CopiedSet | null {
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : null
     if (!isObject(parsed) || typeof parsed.type !== 'string' || !isObject(parsed.values)) return null
-    return { type: parsed.type, values: parsed.values, meta: isObject(parsed.meta) ? parsed.meta : {} }
+    return {
+      type: parsed.type,
+      values: parsed.values,
+      meta: isObject(parsed.meta) ? parsed.meta : {},
+      ...(isObject(parsed.block) && { block: parsed.block as SharedSummary }),
+    }
   } catch {
     return null
   }
@@ -53,12 +64,14 @@ export function copySet(set: CopiedSet) {
 
 export function pasteTarget(groups: PublishSetGroup[], set: CopiedSet | null): PublishSet | null {
   if (!set) return null
-  return groups.flatMap((group) => group.sets).find((candidate) => candidate.handle === set.type) ?? null
+  const target = groups.flatMap((group) => group.sets).find((candidate) => candidate.handle === set.type)
+  return target && (target.library || !isShared(target, set.values)) ? target : null
 }
 
 export function pastedContent(target: PublishSet, set: CopiedSet) {
-  const handles = new Set(target.fields.map((field) => field.handle))
+  const shared = isShared(target, set.values)
+  const handles = new Set((shared ? ownFields(target) : target.fields).map((field) => field.handle))
   const pick = (source: Record<string, unknown>) =>
     Object.fromEntries(Object.entries(source).filter(([handle]) => handles.has(handle)))
-  return { values: pick(set.values), meta: pick(set.meta) }
+  return { values: { ...pick(set.values), ...(shared && { shared: set.values.shared }) }, meta: pick(set.meta) }
 }

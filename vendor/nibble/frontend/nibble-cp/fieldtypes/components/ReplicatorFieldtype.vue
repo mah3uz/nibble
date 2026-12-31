@@ -6,6 +6,7 @@ import { clone } from '../../lib/clone'
 import { rowId } from '../../lib/rowId'
 import { useSectionActions } from '../../publish/context'
 import { offersFullscreen, useOutsideFullscreenLayer, showsPreviews } from '../display'
+import { sharedRow, useLibrary, type SharedSummary } from '../library'
 import { addableGroups, expandSet, hasRoom } from '../replicatorSets'
 import { moveRow, restoreRow, useUndoToast } from '../rows'
 import { copySet, pastedContent, pasteTarget, useCopiedSet } from '../setClipboard'
@@ -22,7 +23,8 @@ const emit = defineEmits(fieldtypeEmits)
 const { update, updateMeta, isReadOnly, defineFieldActions, expose } = useFieldtype(emit, props)
 defineExpose(expose)
 
-const groups = computed(() => (props.config.sets as PublishSetGroup[]) ?? [])
+const { offered } = useLibrary()
+const groups = computed(() => offered((props.config.sets as PublishSetGroup[]) ?? []))
 const sets = computed(() => groups.value.flatMap((group) => group.sets))
 const rows = ref<Row[]>([...((props.value as Row[] | null) ?? [])])
 watch(
@@ -68,9 +70,16 @@ useSortable(listRef, rows, {
   onUpdate: () => queueMicrotask(() => update([...rows.value])),
 })
 
-function withMeta(id: string, meta: unknown) {
-  updateMeta({ ...props.meta, existing: { ...((props.meta.existing as object) ?? {}), [id]: meta } })
+function withMeta(id: string, meta: unknown, block?: SharedSummary) {
+  updateMeta({
+    ...props.meta,
+    existing: { ...((props.meta.existing as object) ?? {}), [id]: meta },
+    ...(block && { shared: { ...((props.meta.shared as object) ?? {}), [block.id]: block } }),
+  })
 }
+
+const sharedSummary = (row: Row) =>
+  (props.meta.shared as Record<string, SharedSummary> | undefined)?.[String(row.shared)]
 
 function existingMeta(id: string) {
   return ((props.meta.existing as Record<string, Record<string, unknown>>) ?? {})[id] ?? {}
@@ -80,9 +89,9 @@ function newMeta(handle: string) {
   return ((props.meta.new as Record<string, Record<string, unknown>>) ?? {})[handle] ?? {}
 }
 
-function insert(at: number, row: Omit<Row, '_id' | 'type'> & { type: string }, meta: unknown) {
+function insert(at: number, row: Omit<Row, '_id' | 'type'> & { type: string }, meta: unknown, block?: SharedSummary) {
   const id = rowId()
-  withMeta(id, meta)
+  withMeta(id, meta, block)
   const next = [...rows.value]
   next.splice(at, 0, { ...row, _id: id })
   update(next)
@@ -94,12 +103,19 @@ function addSet(handle: string, at = rows.value.length) {
   insert(at, { ...clone(defaults), type: handle, enabled: true }, newMeta(handle))
 }
 
+function addShared(block: SharedSummary, at = rows.value.length) {
+  const set = sets.value.find((candidate) => candidate.handle === block.set)
+  if (!set) return
+  const defaults = ((props.meta.defaults as Record<string, Record<string, unknown>>) ?? {})[set.handle] ?? {}
+  insert(at, { ...sharedRow(set, clone(defaults), block.id), enabled: true }, newMeta(set.handle), block)
+}
+
 function paste(at = rows.value.length) {
   const source = copied.value
   const set = pasteTarget(addable.value, source)
   if (!set || !source) return
   const { values, meta } = pastedContent(set, clone(source))
-  insert(at, { ...values, type: set.handle, enabled: true }, { ...newMeta(set.handle), ...meta })
+  insert(at, { ...values, type: set.handle, enabled: true }, { ...newMeta(set.handle), ...meta }, source.block)
 }
 
 function duplicate(index: number) {
@@ -119,7 +135,7 @@ function move(index: number, to: number) {
 
 function copy(row: Row) {
   const { _id, ...values } = row
-  copySet({ type: row.type, values: clone(values), meta: clone(existingMeta(_id)) })
+  copySet({ type: row.type, values: clone(values), meta: clone(existingMeta(_id)), block: sharedSummary(row) })
   toast.success('Block copied')
 }
 
@@ -186,6 +202,7 @@ function toggle(id: string) {
           @copy="copy(row)"
           @enable="(enabled) => setEnabled(index, enabled)"
           @add-below="(handle) => addSet(handle, index + 1)"
+          @add-shared-below="(block) => addShared(block, index + 1)"
           @paste-below="paste(index + 1)"
         />
       </div>
@@ -196,6 +213,7 @@ function toggle(id: string) {
           can-paste
           :label="(config.button_label as string) || undefined"
           @pick="(handle) => addSet(handle)"
+          @pick-shared="(block) => addShared(block)"
           @paste="paste()"
         />
       </Teleport>
@@ -205,6 +223,7 @@ function toggle(id: string) {
         can-paste
         :label="(config.button_label as string) || undefined"
         @pick="(handle) => addSet(handle)"
+        @pick-shared="(block) => addShared(block)"
         @paste="paste()"
       />
     </FullscreenLayer>

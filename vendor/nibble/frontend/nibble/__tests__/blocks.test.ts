@@ -7,4 +7,11 @@ describe('withoutIdentity', () => {
 
     expect(withoutIdentity(block)).toEqual({ heading: 'Join', queries: { latest: [] } })
   })
+
+  it("keeps a shared block's id from a view, unless the view has a prop of that name", () => {
+    const block = { id: 'row-7', type: 'cta', shared: '3', heading: 'Join' }
+
+    expect(withoutIdentity(block)).toEqual({ heading: 'Join' })
+    expect(withoutIdentity(block, { props: { shared: Boolean } })).toEqual({ heading: 'Join', shared: '3' })
+  })
 })

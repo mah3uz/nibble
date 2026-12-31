@@ -10,10 +10,12 @@ import {
   Eye,
   EyeOff,
   GripVertical,
+  Library,
   MoreHorizontal,
   Trash2,
 } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { toast } from 'vue-sonner'
 import CpIcon from '@/components/cp/icons/CpIcon.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,11 +26,27 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { getPath } from '../../lib/paths'
 import PublishFields from '../../publish/PublishFields.vue'
 import { useContainer } from '../../publish/context'
+import {
+  blockContent,
+  holdsShared,
+  identity,
+  isShared,
+  ownFields,
+  pick,
+  shareBlock,
+  sharedContent,
+  useLibrary,
+  type SharedSummary,
+} from '../library'
 import { collapsedPreview } from '../replicatorSets'
 import type { PublishSet, PublishSetGroup } from '../types'
+import { flushFieldUpdates } from '../useFieldtype'
 import SetPicker from './SetPicker.vue'
+import ShareBlock from './ShareBlock.vue'
+import SharedBlock from './SharedBlock.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -56,11 +74,75 @@ const emit = defineEmits<{
   copy: []
   enable: [enabled: boolean]
   addBelow: [handle: string]
+  addSharedBelow: [block: SharedSummary]
   pasteBelow: []
 }>()
-const { errors } = useContainer()
+const container = useContainer()
+const { errors } = container
+const { canEdit, locale } = useLibrary()
 
-const preview = computed(() => collapsedPreview(props.set?.fields ?? [], props.row, props.previews))
+const shared = computed(() => isShared(props.set, props.row))
+const sharedMetaPath = (id: unknown) =>
+  `${props.metaPathPrefix.slice(0, props.metaPathPrefix.lastIndexOf('.existing.'))}.shared.${id}`
+const block = computed(() =>
+  shared.value
+    ? (getPath(container.meta.value, sharedMetaPath(props.row.shared)) as SharedSummary | undefined)
+    : undefined,
+)
+const fields = computed(() => (props.set && shared.value ? ownFields(props.set) : (props.set?.fields ?? [])))
+const canShare = computed(
+  () =>
+    !props.readOnly && canEdit.value && !!props.set?.library && !shared.value && !holdsShared(Object.values(props.row)),
+)
+const sharing = ref(false)
+const copying = ref(false)
+
+const stored = () => (getPath(container.values.value, props.fieldPathPrefix) ?? {}) as Record<string, unknown>
+const storedMeta = () => (getPath(container.meta.value, props.metaPathPrefix) ?? {}) as Record<string, unknown>
+
+async function share(name: string) {
+  const set = props.set!
+  flushFieldUpdates()
+  const row = stored()
+  const result = await shareBlock({ set: set.handle, locale: locale(), name, values: sharedContent(set, row) })
+  if (!result.data) return result.errors ?? {}
+
+  if (!result.data.live) {
+    toast.info('Saved to the library as a draft. This page keeps its own block until the shared one is published.')
+    return null
+  }
+  container.setFieldMeta(sharedMetaPath(result.data.id), { ...result.data, used_by: 1 })
+  container.setFieldValue(props.fieldPathPrefix, {
+    ...identity(row),
+    ...pick(row, set.own ?? []),
+    shared: result.data.id,
+  })
+  toast.success('Saved to the library')
+  return null
+}
+
+async function makeCopy() {
+  copying.value = true
+  try {
+    const content = await blockContent(String(props.row.shared))
+    flushFieldUpdates()
+    const row = stored()
+    const own = props.set?.own ?? []
+    container.setFieldMeta(props.metaPathPrefix, { ...content.meta, ...pick(storedMeta(), own) })
+    container.setFieldValue(props.fieldPathPrefix, { ...content.values, ...pick(row, own), ...identity(row) })
+    toast.success('This page now has its own copy')
+  } catch (error) {
+    toast.error((error as Error).message)
+  } finally {
+    copying.value = false
+  }
+}
+
+const preview = computed(() =>
+  shared.value
+    ? (block.value?.title ?? 'Deleted shared block')
+    : collapsedPreview(props.set?.fields ?? [], props.row, props.previews),
+)
 const name = computed(() => props.set?.display ?? props.row.type)
 const toggleLabel = computed(() => (props.collapsed && preview.value ? `${name.value}: ${preview.value}` : name.value))
 const hasError = computed(() => Object.keys(errors.value).some((path) => path.startsWith(`${props.fieldPathPrefix}.`)))
@@ -86,6 +168,12 @@ const hasError = computed(() => Object.keys(errors.value).some((path) => path.st
         <span class="font-medium">{{ name }}</span>
         <span v-if="collapsed && preview" class="truncate text-muted-foreground">— {{ preview }}</span>
       </button>
+      <Badge v-if="shared" variant="secondary"><Library />Shared</Badge>
+      <AlertCircle
+        v-if="shared && !block?.live"
+        class="size-4 shrink-0 text-amber-600"
+        aria-label="The page leaves this block out"
+      />
       <Badge v-if="set?.badge" variant="secondary">{{ set.badge }}</Badge>
       <AlertCircle v-if="hasError" class="size-4 shrink-0 text-destructive" aria-label="Has errors" />
       <SetPicker
@@ -96,6 +184,7 @@ const hasError = computed(() => Object.keys(errors.value).some((path) => path.st
         :can-paste="menu"
         label="Add block below"
         @pick="(handle) => emit('addBelow', handle)"
+        @pick-shared="(picked) => emit('addSharedBelow', picked)"
         @paste="emit('pasteBelow')"
       />
       <Button
@@ -126,29 +215,43 @@ const hasError = computed(() => Object.keys(errors.value).some((path) => path.st
         @click="emit('remove')"
         ><Trash2
       /></Button>
-      <DropdownMenu v-if="menu">
+      <DropdownMenu v-if="menu || canShare">
         <DropdownMenuTrigger as-child>
           <Button type="button" size="icon-sm" variant="ghost" :aria-label="`Actions for ${name}`"
             ><MoreHorizontal
           /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="min-w-44">
-          <DropdownMenuItem :disabled="!canMoveUp" @select="emit('move', -1)"><ArrowUp />Move up</DropdownMenuItem>
-          <DropdownMenuItem :disabled="!canMoveDown" @select="emit('move', 1)"><ArrowDown />Move down</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem @select="emit('copy')"><ClipboardCopy />Copy block</DropdownMenuItem>
+          <template v-if="menu">
+            <DropdownMenuItem :disabled="!canMoveUp" @select="emit('move', -1)"><ArrowUp />Move up</DropdownMenuItem>
+            <DropdownMenuItem :disabled="!canMoveDown" @select="emit('move', 1)"
+              ><ArrowDown />Move down</DropdownMenuItem
+            >
+            <DropdownMenuSeparator />
+            <DropdownMenuItem @select="emit('copy')"><ClipboardCopy />Copy block</DropdownMenuItem>
+          </template>
+          <DropdownMenuItem v-if="canShare" @select="sharing = true"><Library />Save to library</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    <div v-if="!collapsed" class="border-t p-4">
+    <ShareBlock v-if="canShare" v-model:open="sharing" :kind="name" :share="share" />
+    <div v-if="!collapsed" class="space-y-4 border-t p-4">
+      <SharedBlock
+        v-if="shared"
+        :block="block"
+        :read-only="readOnly || !set"
+        :copying="copying"
+        @copy="makeCopy"
+        @refreshed="(fresh) => container.setFieldMeta(sharedMetaPath(fresh.id), fresh)"
+      />
       <PublishFields
-        v-if="set"
-        :fields="set.fields"
+        v-if="set && fields.length"
+        :fields="fields"
         :field-path-prefix="fieldPathPrefix"
         :meta-path-prefix="metaPathPrefix"
         :read-only="readOnly"
       />
-      <p v-else class="text-sm text-red-600">
+      <p v-else-if="!set" class="text-sm text-red-600">
         This block type is no longer available, so it can't be edited. Remove it, or ask a developer to bring it back.
       </p>
     </div>

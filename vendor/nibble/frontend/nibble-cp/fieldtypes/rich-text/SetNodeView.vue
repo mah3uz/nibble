@@ -2,6 +2,7 @@
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { computed, ref } from 'vue'
 import ReplicatorSet from '../components/ReplicatorSet.vue'
+import type { SharedSummary } from '../library'
 import type { PublishSetGroup } from '../types'
 
 export type SetNodeStorage = {
@@ -13,6 +14,7 @@ export type SetNodeStorage = {
   canAdd: () => boolean
   duplicate: (id: string) => void
   insertAfter: (pos: number, handle: string) => void
+  insertSharedAfter: (pos: number, block: SharedSummary) => void
 }
 
 const props = defineProps(nodeViewProps)
@@ -20,7 +22,7 @@ const storage = computed(() => (props.editor.storage as unknown as Record<string
 const sets = computed(() => storage.value.groups.flatMap((group) => group.sets))
 const index = computed(() => props.editor.state.doc.resolve(props.getPos() ?? 0).index(0))
 const values = computed(() => (props.node.attrs.values ?? {}) as Record<string, unknown> & { type: string })
-const collapsed = ref(false)
+const collapsed = ref(!!values.value.shared)
 </script>
 
 <template>
@@ -41,6 +43,7 @@ const collapsed = ref(false)
       @remove="deleteNode()"
       @enable="(enabled) => updateAttributes({ enabled })"
       @add-below="(handle) => storage.insertAfter((getPos() ?? 0) + node.nodeSize, handle)"
+      @add-shared-below="(block) => storage.insertSharedAfter((getPos() ?? 0) + node.nodeSize, block)"
     />
   </NodeViewWrapper>
 </template>

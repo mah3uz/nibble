@@ -44,6 +44,7 @@ module Nibble
             "sets" => group["sets"].to_h.map do |set_handle, set|
               { "handle" => set_handle, "display" => set["display"] || set_handle.humanize, "instructions" => set["instructions"],
                 "icon" => set["icon"], "badge" => set["badge"], "max" => set["max"],
+                "preview_image" => SetPreviews.url(set["preview_image"]),
                 **(Library.shares?(set) ? { "library" => true, "own" => Library.own(set) } : {}), "fields" => set_fields(set_handle).to_publish_a }
             end }
         end
@@ -79,8 +80,8 @@ module Nibble
           "existing" => existing,
           "new" => sets_config.keys.index_with { |handle| set_fields(handle).add_values(defaults[handle]).meta },
           "defaults" => defaults,
-          **(sets_config.values.any? { |set| Library.shares?(set) } || shared.any? ? { "shared" => Resolvers.find("block").find(shared).index_by { |block| block["id"] } } : {}),
-          "collapsed" => [ true, "accordion" ].include?(config("collapse")) ? existing.keys : []
+          **(sets_config.values.any? { |set| Library.shares?(set) } || shared.any? ? { "shared" => Cp::Related.summaries("block", shared).index_by { |block| block["id"] } } : {}),
+          "collapsed" => [ true, "accordion" ].include?(config("collapse")) ? existing.keys : rows.filter_map { |row| row[:id] if shared_row?(row[:type], row[:values]) }
         }
       end
 

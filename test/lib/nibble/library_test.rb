@@ -190,6 +190,15 @@ class Nibble::LibraryTest < ActiveSupport::TestCase
     assert_not Nibble::Records::Entry.exists?(slug: "home")
   end
 
+  test "a set's picture comes from the theme or the site, and never from anywhere else on the server" do
+    picture = Nibble.config.theme_path.join("previews/cta.svg").tap { |file| file.dirname.mkpath }
+    picture.write("<svg/>")
+    assert_match %r{\A/cp/set-previews/previews/cta.svg\?v=\d+\z}, Nibble::SetPreviews.url("previews/cta.svg")
+    [ "previews/missing.png", "theme.yml", "../../public/icon.png", "/etc/hosts.png", nil, [ "a.png" ] ].each do |path|
+      assert_nil Nibble::SetPreviews.url(path), path.inspect
+    end
+  end
+
   test "the check catches a shared set that can't work" do
     use_library(quote: { library: { workflow: "strict" }, own: %w[missing], fields: [ { handle: "shared", field: { type: "text" } } ] })
     messages = Nibble::Library.problems(Nibble.schema).map(&:last).join("\n")

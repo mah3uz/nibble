@@ -2,7 +2,7 @@ module Nibble
   class Fields
     include Enumerable
 
-    SET_ADJUSTMENTS = %w[add_sets remove_sets].freeze
+    SET_ADJUSTMENTS = %w[add_sets change_sets remove_sets].freeze
     FIELDSET_REFERENCE =/\A(?<fieldset>.+)\.(?<field>[a-z0-9_]+)\z/
 
     attr_reader :source, :parent_field, :parent_index
@@ -99,7 +99,7 @@ module Nibble
 
     def adjust_sets(config, overrides, key)
       base = config["sets"]
-      fail!("#{key}.config", "add_sets and remove_sets need a field that has sets") unless base.is_a?(Hash)
+      fail!("#{key}.config", "add_sets, change_sets and remove_sets need a field that has sets") unless base.is_a?(Hash)
 
       groups = grouped_sets(base)
       existing = groups.values.flat_map { |group| group["sets"].keys }
@@ -109,6 +109,14 @@ module Nibble
         groups.each_value { |group| group["sets"].delete(set) }
       end
       groups.reject! { |_, group| group["sets"].empty? }
+
+      overrides["change_sets"].to_h.each do |set, options|
+        group = groups.values.find { |candidate| candidate["sets"].key?(set) }
+        fail!("#{key}.config.change_sets.#{set}", "isn't a set left in the field, which had #{existing.join(', ')}") unless group
+        fail!("#{key}.config.change_sets.#{set}", "must be a map of options") unless options.is_a?(Hash)
+
+        group["sets"][set] = group["sets"][set].to_h.merge(options)
+      end
 
       overrides["add_sets"].to_h.each do |group_handle, added|
         added = added.to_h

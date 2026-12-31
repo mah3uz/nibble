@@ -43,6 +43,7 @@ import {
   type GlobalLinkSet,
   type LinkDialog,
 } from '../rich-text/globalLinks'
+import { sharedRow, useLibrary, type SharedSummary } from '../library'
 import SetNodeView, { type SetNodeStorage } from '../rich-text/SetNodeView.vue'
 import type { PublishSetGroup } from '../types'
 import { offersFullscreen, useOutsideFullscreenLayer } from '../display'
@@ -55,7 +56,8 @@ const emit = defineEmits(fieldtypeEmits)
 const { update, updateMeta, isReadOnly, defineFieldActions, expose } = useFieldtype(emit, props)
 defineExpose(expose)
 
-const groups = computed(() => (props.config.sets as PublishSetGroup[]) ?? [])
+const { offered } = useLibrary()
+const groups = computed(() => offered((props.config.sets as PublishSetGroup[]) ?? []))
 const hasSets = computed(() => groups.value.some((group) => group.sets.length))
 const nodes = () => (Array.isArray(props.value) ? (props.value as JSONContent[]) : [])
 const doc = (content: JSONContent[]): JSONContent => ({
@@ -79,6 +81,7 @@ const storage: SetNodeStorage = {
   canAdd: () => !isReadOnly.value,
   duplicate: (id) => duplicateSet(id),
   insertAfter: (pos, handle) => insertSet(handle, pos),
+  insertSharedAfter: (pos, block) => insertShared(block, pos),
 }
 
 const editor = useEditor({
@@ -170,18 +173,30 @@ watch(
 )
 
 function insertSet(handle: string, pos?: number) {
+  const defaults = ((props.meta.defaults as Record<string, object>) ?? {})[handle] ?? {}
+  insertBlock(handle, { ...clone(defaults), type: handle }, pos)
+}
+
+function insertShared(block: SharedSummary, pos?: number) {
+  const set = groups.value.flatMap((group) => group.sets).find((candidate) => candidate.handle === block.set)
+  if (!set) return
+  const defaults = ((props.meta.defaults as Record<string, Record<string, unknown>>) ?? {})[set.handle] ?? {}
+  insertBlock(set.handle, sharedRow(set, clone(defaults), block.id), pos, block)
+}
+
+function insertBlock(handle: string, values: Record<string, unknown>, pos?: number, block?: SharedSummary) {
   const instance = editor.value
   if (!instance) return
   const id = rowId()
-  const defaults = ((props.meta.defaults as Record<string, object>) ?? {})[handle] ?? {}
   updateMeta({
     ...props.meta,
     existing: {
       ...((props.meta.existing as object) ?? {}),
       [id]: ((props.meta.new as Record<string, unknown>) ?? {})[handle] ?? {},
     },
+    ...(block && { shared: { ...((props.meta.shared as object) ?? {}), [block.id]: block } }),
   })
-  const content = { type: 'set', attrs: { id, enabled: true, values: { ...clone(defaults), type: handle } } }
+  const content = { type: 'set', attrs: { id, enabled: true, values } }
   const chain = instance.chain().focus()
   ;(pos === undefined ? chain.insertContent(content) : chain.insertContentAt(pos, content)).run()
 }
@@ -607,6 +622,7 @@ function showBubbleMenu({
               icon-only
               label="Add block"
               @pick="(handle) => insertSet(handle)"
+              @pick-shared="(block) => insertShared(block)"
             />
           </div>
           <Button
@@ -711,6 +727,7 @@ function showBubbleMenu({
               icon-only
               label="Add block"
               @pick="(handle) => insertSet(handle)"
+              @pick-shared="(block) => insertShared(block)"
             />
           </div>
         </FloatingMenu>
@@ -720,6 +737,7 @@ function showBubbleMenu({
             :groups="groups"
             label="Add block"
             @pick="(handle) => insertSet(handle, editor!.state.doc.content.size)"
+            @pick-shared="(block) => insertShared(block, editor!.state.doc.content.size)"
           />
         </div>
       </div>

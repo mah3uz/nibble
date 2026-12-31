@@ -454,4 +454,20 @@ class Nibble::CheckTest < ActiveSupport::TestCase
     assert_match "link_collections names collection 'ghosts'", messages
     assert_no_match "collection 'pages'", messages
   end
+
+  test "a set's picture that isn't there fails, and an icon nobody drew is only a warning" do
+    theme_file("collections/pages.yml", title: "Pages", blueprints: [ "page" ])
+    theme_file("../previews/quote.png", "picture")
+    theme_file("blueprints/collections/pages/page.yml", title: "Page", tabs: { main: { sections: [ { fields: [
+      { handle: "blocks", field: { type: "replicator", sets: {
+        quote: { icon: "quote", preview_image: "previews/quote.png", fields: [ { handle: "words", field: { type: "text" } } ] },
+        cta: { icon: "nonsense", preview_image: "previews/cta.png", fields: [ { handle: "words", field: { type: "text" } } ] }
+      } } }
+    ] } ] } })
+
+    result = check
+    assert_equal [ "set 'cta' has preview_image 'previews/cta.png', which isn't a picture in the theme's folder or in site/" ],
+      result.problems.map(&:message).grep(/preview_image/)
+    assert_equal [ "set 'cta' has icon 'nonsense', which isn't one of the Control Plane's, so it shows none" ], result.warnings.map(&:message).grep(/has icon/)
+  end
 end

@@ -156,4 +156,17 @@ class Nibble::SetAdjustmentsTest < ActiveSupport::TestCase
     path.write(blueprint.to_yaml)
     Nibble.reset_schema!
   end
+
+  test "a standard set is given a picture or shared through the library without copying its fields" do
+    field = blocks(change_sets: { text: { display: "Words", library: true } })
+
+    text = field.to_publish_h.dig("config", "sets").first["sets"].first
+    assert_equal [ "Words", true, [ "body" ] ], [ text["display"], text["library"], text["fields"].pluck("handle") ]
+    assert_nil blocks.to_publish_h.dig("config", "sets").first["sets"].first["library"], "the standard field itself is untouched"
+  end
+
+  test "changing a set the field doesn't have is refused, since a renamed set would otherwise go unnoticed" do
+    assert_match "change_sets.txt", refusal(change_sets: { txt: { library: true } })
+    assert_match "change_sets.embed", refusal(remove_sets: [ "embed" ], change_sets: { embed: { library: true } })
+  end
 end

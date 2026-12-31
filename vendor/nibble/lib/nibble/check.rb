@@ -99,9 +99,25 @@ module Nibble
           @warnings << Problem.new(source:, level: :warning,
             message: "field '#{field.path}' is a #{field.type}, which apps can't be told how to write: give the fieldtype a json_schema")
         end
+        check_sets(field, source) if field.fieldtype.is_a?(Fieldtypes::HasSets)
         field.fieldtype.nested_fields.each { |nested| check_fields(nested, source, form:) }
       end
     end
+
+    def check_sets(field, source)
+      field.fieldtype.sets_config.each do |handle, set|
+        next unless set.is_a?(Hash)
+
+        if set["preview_image"].present? && SetPreviews.file(set["preview_image"], config: @config).nil?
+          problem(source, "set '#{handle}' has preview_image '#{set['preview_image']}', which isn't a picture in the theme's folder or in site/")
+        end
+        next if set["icon"].blank? || icon?(set["icon"])
+
+        @warnings << Problem.new(source:, level: :warning, message: "set '#{handle}' has icon '#{set['icon']}', which isn't one of the Control Plane's, so it shows none")
+      end
+    end
+
+    def icon?(name) = Engine.root.join("frontend/nibble-cp/assets/icons/cp/#{name}.svg").file?
 
     def note_with_storage_options?(field)
       field.display_only? && (field.config.key?("default") || field.required_condition || %w[required hidden encrypt].any? { |key| field.get(key) == true } || field.validation_rules.include?("required"))

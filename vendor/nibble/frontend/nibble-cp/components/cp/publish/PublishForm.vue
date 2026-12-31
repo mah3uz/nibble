@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import type { Breadcrumb } from '@/lib/breadcrumbs'
 import { useConfirm } from '@/lib/confirm'
 import { usePanel } from '@/lib/panel'
+import { provideLibrary } from '@nibble-cp/fieldtypes/library'
 import { registerCoreFieldtypes } from '@nibble-cp/fieldtypes/core'
 import PublishContainer from '@nibble-cp/publish/PublishContainer.vue'
 import PublishSections from '@nibble-cp/publish/PublishSections.vue'
@@ -64,6 +65,8 @@ const {
   canPublish: props.can.publish,
 })
 
+provideLibrary({ locale: () => currentMeta.value.locale, inside: props.resourceKey === 'block' })
+
 const viewportIsWide = useMediaQuery('(min-width: 1280px)')
 const livePreview = useTemplateRef<{ popIn: () => void }>('livePreview')
 const livePreviewOpen = ref(false)
@@ -88,15 +91,23 @@ function onJump(tabHandle: string | null, fieldHandle: string) {
 
 const historyOpen = ref(new URLSearchParams(usePage().url.split('?')[1] ?? '').has('history'))
 
+const usedIn = computed(() => {
+  if (!props.usage?.total) return ''
+  const names = props.usage.items.slice(0, 5).map((item) => item.title)
+  const rest = props.usage.total - names.length
+  const list = new Intl.ListFormat('en').format(rest > 0 ? [...names, `${rest} more`] : names)
+  return `It is used by ${list}, which will no longer show it. `
+})
+
 const confirm = useConfirm()
 async function destroy() {
   const ok = await confirm({
     title: `Move “${props.title}” to the trash?`,
-    description: 'You can restore it from the trash later.',
+    description: `${usedIn.value}You can restore it from the trash later.`,
     confirmText: 'Move to trash',
     dangerous: true,
   })
-  if (ok && props.urls.trash) router.post(props.urls.trash)
+  if (ok && props.urls.trash) router.post(props.urls.trash, { [props.resourceKey]: { force: true } })
 }
 
 async function duplicate() {

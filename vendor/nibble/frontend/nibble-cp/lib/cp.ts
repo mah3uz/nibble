@@ -14,6 +14,7 @@ export type CpPreferences = {
   start_page: string
   after_save: 'continue' | 'listing' | 'create_another'
   assets: { view: 'grid' | 'table' }
+  blocks: { view: 'grid' | 'list' }
 }
 
 // Kept in sync with Nibble::Cp::Navigation (Ruby).
@@ -36,6 +37,7 @@ type CpProps = {
     nav: NavSection[]
     hidden_nav: NavItem[]
     panel: boolean
+    library: { view: boolean; edit: boolean; publish: boolean } | null
     time_zone: string
     preferences: CpPreferences
     site_url: string

@@ -40,6 +40,9 @@ export type PublishSet = {
   icon: string | null
   badge: string | null
   max: number | null
+  preview_image?: string | null
+  library?: boolean
+  own?: string[]
   fields: PublishField[]
 }
 export type PublishSetGroup = {

@@ -9,6 +9,7 @@ export type EditMeta = {
   live: boolean
   lock_version: number
   permalink: string | null
+  locale?: string
   updated_at: string | null
   updated_by: string | null
   workflow: 'simple' | 'review'

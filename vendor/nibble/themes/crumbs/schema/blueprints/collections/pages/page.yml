@@ -14,11 +14,40 @@ tabs:
           - handle: blocks
             field: nibble::page_fields.blocks
             config:
+              change_sets:
+                rich_text:
+                  { preview_image: previews/rich_text.svg, instructions: 'Headings, paragraphs, lists and links.' }
+                quote:
+                  {
+                    library: true,
+                    preview_image: previews/quote.svg,
+                    instructions: "Someone's words, set large, with who said them.",
+                  }
+                cta:
+                  {
+                    library: true,
+                    preview_image: previews/cta.svg,
+                    icon: call-to-action,
+                    instructions: 'A short message and one button, to end a page or break it up.',
+                  }
+                image:
+                  {
+                    preview_image: previews/image.svg,
+                    instructions: 'One picture the width of the page, with a caption.',
+                  }
+                gallery: { preview_image: previews/gallery.svg, instructions: 'Two or more pictures in a grid.' }
+                embed:
+                  {
+                    preview_image: previews/embed.svg,
+                    instructions: "A video, or another site's page, played in place.",
+                  }
               add_sets:
                 content:
                   latest_posts:
                     display: Latest posts
                     icon: layout-list
+                    preview_image: previews/latest_posts.svg
+                    instructions: The newest posts from the blog, kept up to date by itself.
                     fields:
                       - handle: count
                         field: { type: integer, min: 1, max: 12, default: 3 }
