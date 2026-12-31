@@ -219,10 +219,13 @@ A set can also carry:
 
 | Key | What it does |
 |---|---|
-| `instructions` | one line under the set's name in the menu |
-| `icon` | a Control Plane icon beside its name |
+| `instructions` | a sentence or two under the set's name in the menu |
+| `icon` | a Control Plane icon beside its name, such as `hero`, `cards`, `steps`, `questions`, `call-to-action`, `quote`, `statistics`, `form`, `map`, `text`, `image`, `images` or `video` |
+| `preview_image` | a picture of the block for the menu, so editors choose by what it looks like — see [below](#41-a-picture-for-each-block) |
 | `badge` | a short label on the menu entry and on each block's header, such as `Needs consent` |
-| `max` | how many of this set the field may hold; the menu hides it once that many exist |
+| `max` | how many of this set the field may hold; the menu hides it once that many exist. `0` is no limit; to leave a set out, don't list it, or use `remove_sets` |
+| `library` | `true` lets editors keep one of these once and show it on many pages — see [below](#42-shared-blocks) |
+| `own` | with `library`, the fields each page keeps for itself |
 
 On the field, `max_sets` caps the blocks of every set together, and `tab_count: true` shows how many are switched on
 beside the tab's name. `button_position: header` puts the Add button in the header of the section the field is in,
@@ -237,7 +240,7 @@ to end, and [Theme components](../theming/components.md) covers the `Blocks` com
 > [!TIP]
 > Nibble ships a standard set of blocks — text, quote, call to action, image, gallery and embed — as
 > `nibble::page_fields.blocks`. Reference it with `field: nibble::page_fields.blocks` when you need nothing more.
-> To change the list without copying it, add `add_sets` and `remove_sets` under `config`:
+> To change the list without copying it, add `add_sets`, `change_sets` and `remove_sets` under `config`:
 >
 > ```yaml
 > - handle: blocks
@@ -258,17 +261,72 @@ to end, and [Theme components](../theming/components.md) covers the `Blocks` com
 >             fields:
 >               - handle: images
 >                 field: { type: assets }
+>     change_sets:               # options of a set that is there: the rest of it stays
+>       cta: { library: true, preview_image: previews/cta.png }
 >     remove_sets: [embed]
 > ```
 >
 > `nibble:check` refuses an added handle the field already has (replace a set with `config: sets` instead, or pick
-> another handle), a removed set the field doesn't have, and warns of a removed set that saved blocks still hold. Every other
-> key under `config` replaces the field's own, as for any reference. `add_sets` and `remove_sets` work on any
+> another handle), a changed or removed set the field doesn't have, and warns of a removed set that saved blocks still hold. Every other
+> key under `config` replaces the field's own, as for any reference. These three work on any
 > replicator reached through a reference.
 
 > [!CAUTION]
 > Removing a set that pages already use strands the blocks written with it. `nibble:check` warns and
 > names how many blocks hold it; move their content first, or keep the set.
+
+### 4.1 A picture for each block
+
+With a dozen blocks to choose from, names aren't enough. Give each set a picture:
+
+```yaml
+pricing:
+  display: Pricing
+  icon: layout-grid
+  preview_image: previews/pricing.png
+```
+
+The path is inside the theme's folder, so a theme's pictures travel with it; a site that has no theme of its own keeps
+them in `site/`. Use a PNG, JPEG, WebP, AVIF, GIF or SVG about 480 × 270. Once one set has a picture, the menu shows
+them side by side, with the icon for a set that has none, and each person can switch to a list. `nibble:check` reports
+a picture that isn't there and an icon that doesn't exist.
+
+### 4.2 Shared blocks
+
+The same call to action on sixty pages should be changed once. Add `library: true` to its set:
+
+```yaml
+cta:
+  display: Call to action
+  library: true
+  own: [anchor]
+  fields:
+    - handle: heading
+      field: { type: text, required: true }
+    - handle: link
+      field: { type: link }
+    - handle: anchor
+      field: { type: text }
+```
+
+- The Control Plane gets a **Library**: every shared block, its kind, its status and how many places use it.
+- The add button offers a **Library** tab, and a block's menu **Save to library**. See
+  [Share a block between pages](../editing/shared-blocks.md).
+- A shared block has its own draft, publishing, history and trash, as an entry has. `library: { workflow: review }`
+  asks for [approval](../editing/publishing.md) before one is published.
+- `own` names the fields that stay with each page, such as an anchor or a layout.
+
+Themes need no change: the view receives the same props, `own` fields from the page and the rest from the library. The
+page itself stores only `{ id, type, shared: <id> }` and its own fields. Publishing a shared block clears the cached
+pages that show it and updates their search text; one that is unpublished or deleted is left out of its pages.
+
+Wherever a set with one handle appears in the schema with `library: true`, it must have the same fields, because its
+blocks are one kind; `nibble:check` says so when they differ. A shared block can't hold another shared block. It works
+in a replicator and in the `sets` of a rich text field.
+
+Who may do what is set by the **Library** permissions in each [role](../running/users-and-roles.md). To turn a
+collection you already use this way into shared blocks, use
+[`move_to_library`](changing-schema.md#412-move_to_library).
 
 ## 5. Fieldsets: fields written once
 

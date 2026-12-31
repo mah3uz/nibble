@@ -53,6 +53,7 @@ module Nibble
       sections = [
         list("Collections", schema.collections) { |item| "#{blueprint_summary(schema, item)}#{' Written in files, so read-only here.' if item['files'].present?}" },
         list("Taxonomies", schema.taxonomies) { |item| blueprint_summary(schema, item) },
+        shared_blocks(schema),
         list("Global sets", schema.globals.reject { |item| item.handle == Integrations::HANDLE }) { nil },
         list("Navigation menus", schema.navigations) { nil }
       ].compact
@@ -62,8 +63,15 @@ module Nibble
     def list(title, items)
       return nil if items.empty?
 
-      lines = items.map { |item| [ "- **#{AgentAccess.title(item)}** (`#{item.handle}`)", yield(item) ].compact.join(": ") }
+      lines = items.map { |item| [ "- **#{item.respond_to?(:title) ? item.title : AgentAccess.title(item)}** (`#{item.handle}`)", yield(item) ].compact.join(": ") }
       "### #{title}\n\n#{lines.join("\n")}"
+    end
+
+    def shared_blocks(schema)
+      listed = list("Shared blocks", Library.kinds(schema:).values) { nil } or return
+
+      "#{listed}\n\nA shared block is kept once and shown on every page that points at it: find one with `list_library` and put it on a page as " \
+        "a row with its `type` and `shared: ID`. Changing it saves a draft; publishing it changes all those pages."
     end
 
     def blueprint_summary(schema, item)

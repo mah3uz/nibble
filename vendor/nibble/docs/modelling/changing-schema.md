@@ -296,6 +296,30 @@ theme, a package or an earlier release of the site — when editors may have cha
 [package re-import](../running/content-packages.md#4-importing) with `--mode=update` replaces whole records with the
 package's version, editors' changes included; `set_value` changes one value and leaves the rest of each record alone.
 
+### 4.12 `move_to_library`
+
+```yaml
+- move_to_library:
+    collection: call_outs      # the entries that are really blocks
+    field: call_out            # the field in the set that points at one
+    set: cta                   # the set, which has library: true
+    map: { title: heading, summary: text, note: false }
+```
+
+Turns a collection made only to be pointed at into [shared blocks](blueprints.md#42-shared-blocks). Each `cta` block
+whose `call_out` points at one published entry becomes a shared block with that entry's content, named after it, and
+every page that pointed at it now shares it. The block keeps its place on the page, its id, whether it is switched on
+and the fields in the set's `own`.
+
+`map` says which field of the set each field of the entry fills. A field with the same handle needs no line, and
+`false` drops one; an entry with a value that has nowhere to go stops the migration rather than losing it. An entry's
+value wins over what the block held in the same field, except in `own` fields, where the page's stays. Pages that show
+one entry with different settings around it get a shared block each, so no page changes what it shows.
+
+Blocks that point at nothing, at several entries or at one that isn't published are left as they are, and the report
+names their pages. Drafts change too. Run it while the set still has `field`; in a later release, take the field out of
+the set and delete the collection with [`delete_collection`](#46-delete_collection).
+
 ## 5. Changing a field's type
 
 Nibble records the type of every field it has served. When a field's type changes — `text` to `integer`, say —

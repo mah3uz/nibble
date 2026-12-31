@@ -5,17 +5,17 @@ module Nibble
     DEFAULTS = [
       { handle: "admin", title: "Administrator", superuser: true, abilities: [] },
       { handle: "editor", title: "Editor", abilities: %w[
-        entries.* terms.* globals.* navigation.* assets.* forms.*
+        entries.* terms.* library.* globals.* navigation.* assets.* forms.*
         redirects.manage trash.view search.rebuild utilities.view workflow.approve.*
       ] },
       { handle: "author", title: "Author", abilities: %w[
-        entries.*.view entries.*.create entries.*.edit_own terms.*.view
+        entries.*.view entries.*.create entries.*.edit_own terms.*.view library.view
         assets.view assets.upload
       ] },
       { handle: "contributor", title: "Contributor", abilities: %w[
-        entries.*.view entries.*.create entries.*.edit_own terms.*.view assets.view
+        entries.*.view entries.*.create entries.*.edit_own terms.*.view library.view assets.view
       ] },
-      { handle: "viewer", title: "Viewer", abilities: %w[entries.*.view terms.*.view assets.view] }
+      { handle: "viewer", title: "Viewer", abilities: %w[entries.*.view terms.*.view library.view assets.view] }
     ].freeze
 
     has_many :user_roles, dependent: :delete_all

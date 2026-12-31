@@ -142,7 +142,7 @@ import SiteFooter from '../components/SiteFooter.vue'
 ## 5. Blocks
 
 Each set of a `replicator` field is drawn by `views/sets/<set handle>.vue`, which receives the set's fields as
-props. `Blocks` loops over a field's blocks and picks the right component for each:
+props. A [shared block](../modelling/blueprints.md#42-shared-blocks) arrives the same way, so a view never needs to know. `Blocks` loops over a field's blocks and picks the right component for each:
 
 ```vue
 <Blocks :blocks="page.blocks" />

@@ -61,6 +61,7 @@ permission is `create_upload`'s, and it can only send files.
 | Site | `whoami`, `describe_site`, `describe_schema`, `get_guide`, `get_approval` |
 | Entries | `list_entries`, `get_entry`, `create_entry`, `update_entry`, `transition_entry`, `list_revisions` |
 | Terms | `list_terms`, `get_term`, `create_term`, `update_term`, `transition_term` |
+| Shared blocks | `list_library`, `get_library_block`, `create_library_block`, `update_library_block`, `transition_library_block` |
 | Globals and navigation | `get_global`, `update_global`, `get_navigation`, `update_navigation` |
 | Assets | `list_assets`, `get_asset`, `create_upload`, `upload_asset`, `update_asset`, `transition_asset` |
 | Forms | `list_form_submissions` |
@@ -152,7 +153,10 @@ file there with no `Authorization` header: `curl -T photo.jpg "<url>"`.
 - **`preview_url`** comes back from `create_entry` and `update_entry`: the Control Plane preview of the entry's
   draft, for the person signed in there.
 - **`idempotency_key`** makes a retry safe: the same key returns the first answer instead of repeating the change.
-- **Entries change as drafts.** Publishing is a separate operation.
+- **Entries and shared blocks change as drafts.** Publishing is a separate operation.
+- **A shared block goes on a page by id.** In a replicator, a row of `{ "type": "cta", "shared": "12" }` shows the
+  [shared block](../modelling/blueprints.md#42-shared-blocks) 12, with only the set's `own` fields beside it.
+  `describe_schema` lists it as a second shape of the set, and gives a shared block's own fields for `kind: library`.
 - **Consequential changes wait for a person** when an app makes them, unless the person let it make them without
   asking. See [Approvals](#6-approvals).
 - **Nothing is deleted.** Trashed records can be restored.

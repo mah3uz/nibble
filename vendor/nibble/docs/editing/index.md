@@ -104,6 +104,7 @@ here would be replaced the next time the site is updated. Ask whoever writes it.
 | Guide | Covers |
 |---|---|
 | [Write and organise pages and posts](entries.md) | writing a page or a post, its fields, blocks, its URL, deleting it |
+| [Share a block between pages](shared-blocks.md) | keeping a block once, showing it on many pages, changing it everywhere |
 | [Save, preview and publish](publishing.md) | drafts, previews, publishing, scheduling, review, revisions and recovering from a failed save |
 | [Add and edit categories and tags](categories-and-tags.md) | the labels you sort content by |
 | [Upload and manage images and files](assets.md) | uploading, replacing, renaming, moving, cropping, alt text |
@@ -123,6 +124,7 @@ here would be replaced the next time the site is updated. Ask whoever writes it.
 | Change the site's name, logo or footer details | [Change the site's settings](site-settings.md) |
 | Swap an image everywhere it is used | [Replace or Reupload](assets.md#51-replace-or-reupload) |
 | Restore a deleted page | [Restore something you deleted](trash.md) |
+| Change a block on every page that has it | [Share a block between pages](shared-blocks.md) |
 | Undo removing a block | [Working with blocks](entries.md#working-with-blocks) |
 | Find a form submission, or mark spam as not spam | [Find and handle form submissions](form-submissions.md) |
 | Set up two-factor sign-in | [Turn on two-factor sign-in](your-account.md#3-turn-on-two-factor-sign-in) |

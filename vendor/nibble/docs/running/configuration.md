@@ -235,7 +235,7 @@ prints the same report whenever you ask. Run it before you deploy.
 
 ## 9. The sidebar
 
-The Control Plane lists every collection, taxonomy and Assets under **Content**. Once a site has collections that only
+The Control Plane lists every collection and taxonomy, the Library and Assets under **Content**. Once a site has collections that only
 feed parts of pages, or lists nobody opens daily, group them so editors meet what they work on first:
 
 ```yaml
@@ -250,6 +250,7 @@ sidebar:
 
 - The sections take the place of **Content**, in the order you write them, and so do the items in each. **Structure**,
   **Tools** and **Users** stay as they are.
+- `library` is the [Library](../modelling/blueprints.md#42-shared-blocks), when the site has shared blocks.
 - Anything you don't name goes at the end of the first section, so a new collection is never lost.
 - `hidden` takes an item out of the sidebar. It is not a permission: search, links and its address still open it. To
   keep people out, change their [role](users-and-roles.md).

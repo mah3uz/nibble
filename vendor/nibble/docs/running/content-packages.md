@@ -56,6 +56,7 @@ site/packages/default/
 ├── collections/pages/en/home.yml
 ├── collections/pages/en/pricing.yml
 ├── collections/posts/en/late-invoices.yml
+├── library/cta/en/start-a-free-trial.yml
 ├── taxonomies/authors/en/priya-nair.yml
 ├── taxonomies/topics/en/cash-flow.yml
 ├── redirects.yml
@@ -101,6 +102,16 @@ tree:
 An item also carries its `kind`, `new_tab`, `hidden` and item `fields`, written as an entry's fields are, so a
 relationship names records by key. An item that links to a
 record the package and the site don't have is reported, and nothing is imported.
+
+A [shared block](../modelling/blueprints.md#42-shared-blocks) is its `status`, its `library_name` and its fields. A page
+points at one as `<set>/<file name>`, and one that neither the package nor the site has is reported before anything is
+written:
+
+```yaml
+blocks:
+- type: cta
+  shared: cta/start-a-free-trial
+```
 
 An entry is its fields, blocks included; `redirects.yml` and `assets.yml` are lists.
 

@@ -338,4 +338,15 @@ class Nibble::Cp::EntriesControllerTest < ActionDispatch::IntegrationTest
     get path, headers: { "Sec-Fetch-Dest" => "document" }
     assert_not props["cp"]["panel"]
   end
+
+  test "an entry others point at goes to the trash once the person has been told, and not before" do
+    target = publish_entry(create_entry("articles", { "title" => "Target" }))
+    publish_entry(create_entry("articles", { "title" => "Pointing", "related" => [ target.id.to_s ] }))
+
+    post "/cp/collections/articles/entries/#{target.id}/trash"
+    assert_not target.reload.trashed?
+
+    post "/cp/collections/articles/entries/#{target.id}/trash", params: { entry: { force: true } }, as: :json
+    assert target.reload.trashed?
+  end
 end

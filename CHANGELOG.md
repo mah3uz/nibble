@@ -36,6 +36,21 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
   **Ends**, both sortable, and an entry past its end reads **Ended** straight away, with a filter for it. In development,
   scheduled entries now go live and expired ones come down as you load pages, with no job runner.
 - **Date and time fields name their time zone**, and show the site's time too when it differs from yours.
+- **Shared blocks.** Add `library: true` to a set, and editors can keep one of its blocks once and show it on many pages.
+  A block's menu has **Save to library**, the add button has a **Library** tab, and a shared block has **Edit shared
+  block** and **Make a copy for this page**. The new **Library** screen lists them all with their status and where each
+  is used. They have drafts, history, optional review and trash as entries do; publishing one updates every page that
+  shows it, and deleting one names those pages first. `own` keeps chosen fields with each page. Themes need no change,
+  and it works in rich text too. Content packages carry them, and apps can manage them. **Upgrade:** the built-in roles
+  of an existing site don't gain the new **Library** permissions; tick them under **Roles** once a set uses it.
+- **`move_to_library`**, a content migration, turns a collection that only feeds a block into shared blocks, without
+  changing what any page shows.
+- **Choose a block by what it looks like.** `preview_image` gives a set a picture, and the add menu, now wider, shows them
+  side by side or as a list, remembered for each person. Instructions run to two lines. There are icons for common
+  sections: `hero`, `cards`, `steps`, `questions`, `call-to-action`, `statistics`, `form`, `map`, `text`, `image`,
+  `images` and `video`. The crumbs theme has a picture for every block and shares its quote and call to action.
+- **`change_sets`** changes a set's options, such as `library` or `preview_image`, on a field that references a standard
+  list of blocks, without copying it.
 - **`record.deleted`** is sent to webhooks and event subscribers when something is deleted for good, and recorded in the
   audit log. A webhook listening to `record.*` receives it too.
 
@@ -58,7 +73,11 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
   width in the field's tile; every image now fills its tile and keeps its shape.
 - **A form's submission tabs no longer sit on top of the search.** **All but spam** and **Spam** have their gap back
   above the list's search and filters.
-- **Full screen shows where it helps.** A grid or replicator offers **Full screen** only once it has rows; a field that
+- **Every standard block has its icon.** Text, image, gallery, embed and call to action named icons that didn't exist.
+  `nibble:check` now warns about a set's icon that doesn't.
+- **An entry that is used elsewhere can be moved to the trash from its editor.** The editor failed without saying why; it
+  now names the pages that use it and asks.
+- **Full screen shows where it helps. A grid or replicator offers **Full screen** only once it has rows; a field that
   hides its label shows its actions in its section's header, beside **Add**; the full-screen icons are plain corner
   frames.
 

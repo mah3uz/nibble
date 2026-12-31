@@ -127,6 +127,11 @@ These run against the database, so a build with no database does not show them.
 | `query '…' hides the … prop every view is given; rename the query` (warning) | a view's query is called `page`, `layout`, `site`, `seo` or `preview` | rename it |
 | `theme.yml: '…' is required`, `… isn't a manifest key`, `handle … must match the folder name`, `nibble … isn't compatible with theme API …` | the theme's manifest | fix `theme.yml` |
 | `required view '….vue' is missing`, `required layout 'default.vue' is missing`, `set '…' has no view sets/….vue` | the theme lacks a view the site needs | add the view |
+| `set '…' has preview_image '…', which isn't a picture …` | the file is missing, or isn't an image | put it in the theme's folder or `site/`, with the path from there |
+| `set '…' has icon '…', which isn't one of the Control Plane's …` | a misspelled icon, so the menu shows none | use one from [the list](../modelling/blueprints.md#4-pages-built-from-blocks) |
+| `set '…' has library: true with other fields than in …` | two sets with one handle are shared but differ | give them the same fields, or rename one |
+| `own names '…', which isn't one of its fields` | a misspelled field in a shared set's `own` | correct it |
+| `N shared blocks belong to the set '…' …` | a set stopped being shared while blocks of it exist | put `library: true` back, or delete the blocks |
 | `index_route needs the view … .vue, which … doesn't have` | a collection with an index page and a theme with no view for it | add the view or set `index_template` |
 | `generated types are out of date: run bin/rails nibble:schema:types` | `site/types.d.ts` no longer matches the schema | run it (`nibble:build` does too) |
 | `… has changed since you took this copy on …` (warning) | a file you ejected, where Nibble's own has since changed | compare, and merge by hand |

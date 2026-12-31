@@ -97,13 +97,16 @@ column to sort by it, which also finds what nothing uses.
 ### Working with blocks
 
 A block is one building piece of a page: a quote, an image, a pricing table. Use the add button under the blocks
-to add one, and fill it in.
+to add one, and fill it in. Where blocks have pictures, the two buttons at the top of the menu switch between pictures
+and a list.
 
 - **Move a block.** Open the **⋯** menu on the block and choose **Move up** or **Move down**.
 - **Copy a block.** Choose **Copy block** in the same menu. You see "Block copied".
 - **Paste a block.** Open another entry, or another place on the page. The add button then offers **Paste**. It only
   appears when that field has the same kind of block. The pasted block is a separate copy, so changing it
   does not change the first.
+- **Share a block.** Keep one block in the library and show it on many pages. See
+  [Share a block between pages](shared-blocks.md).
 - **Undo a removal.** Choose the bin on a block to remove it. For a few seconds the message "Block removed" offers
   **Undo**. Removing a row of a table field, such as opening hours, works the same way ("Row removed"). After the
   message goes, the block is gone unless you [restore an earlier version](publishing.md#5-revisions).

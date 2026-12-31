@@ -75,7 +75,7 @@ unless someone needs it, and even then an app signed in this way can never have 
 ## 4. Approvals
 
 Some changes don't wait for a person to publish them, or can't be quietly undone: publishing, unpublishing or
-trashing an entry, and any change to terms, globals, navigation or assets. When a connected app asks to make one,
+trashing an entry or a shared block, and any change to terms, globals, navigation or assets. When a connected app asks to make one,
 Nibble first checks it would succeed, then holds it and notifies the person the app acts for. They see exactly what
 would change — with a warning if it links to another site — confirm their password, and approve or decline it.
 Approving makes the change there and then, once. The app has nothing more to send; it can ask how it went.

@@ -47,9 +47,9 @@ bin/kamal app exec -i 'bin/rails nibble:admin:create'
 | Role | Can |
 |---|---|
 | **Administrator** | everything, including users, roles and settings |
-| **Editor** | all content, globals, menus, assets and forms; redirects, the trash, utilities, and approving reviews |
-| **Author** | create entries and edit their own; see terms; upload assets |
-| **Contributor** | create entries and edit their own; see terms and assets |
+| **Editor** | all content, shared blocks, globals, menus, assets and forms; redirects, the trash, utilities, and approving reviews |
+| **Author** | create entries and edit their own; see terms and use shared blocks; upload assets |
+| **Contributor** | create entries and edit their own; see terms and assets, and use shared blocks |
 | **Viewer** | look, not touch |
 
 At Tidewater, marketing are **Editors**, the freelance writer is an **Author** — able to upload the images a post

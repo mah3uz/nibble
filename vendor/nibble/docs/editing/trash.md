@@ -7,7 +7,7 @@ order: 5
 
 # Restore something you deleted
 
-Nothing you delete is gone at once. Pages, labels and files go to the trash first. This guide shows how to get one
+Nothing you delete is gone at once. Pages, labels, shared blocks and files go to the trash first. This guide shows how to get one
 back.
 
 After reading this guide, you will know:
@@ -54,4 +54,5 @@ keep before then.
 ## 6. Put something in the trash
 
 - A page or label: choose **Trash** at the top of its editor. See [Entries](entries.md#5-deleting-and-restoring).
+- A shared block: choose **Move to trash** at the top of its editor. See [Share a block](shared-blocks.md#5-unpublish-or-delete-one).
 - A file: see [Assets](assets.md#6-before-you-delete).
