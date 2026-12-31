@@ -129,6 +129,20 @@ Rails.application.routes.draw do
     resources :globals, only: %i[index edit update], param: :handle
     post "globals/:handle", to: "globals#update"
     resources :navigation, only: %i[index edit update], param: :handle, controller: "navigation"
+    resources :library, only: %i[index new create edit update], controller: "library" do
+      collection do
+        get :options
+        post :share
+      end
+      member do
+        get :content
+        %i[publish unpublish submit approve reject trash].each { |action| post action }
+        delete :draft, action: :discard_draft
+      end
+      resources :revisions, only: :index, controller: "library_revisions" do
+        member { post :restore }
+      end
+    end
     resources :trash, only: :index do
       member do
         post :restore

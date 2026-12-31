@@ -21,6 +21,7 @@ module Nibble
           locales: Nibble.config.locales.map { |locale| { code: locale.code, default: locale.default } },
           format_locale: format_locale,
           time_zone: Time.zone.tzinfo.name,
+          library: library_share,
           panel: request.headers["Sec-Fetch-Dest"] == "iframe",
           site_url: Nibble.config.url,
           session: { lifetime: Nibble.config.session_idle.to_i, remaining: Nibble::Current.session&.remaining },
@@ -52,6 +53,12 @@ module Nibble
         return if request.path.start_with?("/cp/account")
 
         redirect_to edit_cp_account_path, alert: "Your role asks for two-factor authentication. Set it up to carry on."
+      end
+
+      def library_share
+        return unless Nibble::Library.any?
+
+        %w[view edit publish].index_with { |action| Nibble::Access.can?(Nibble::Current.user, "library.#{action}") }
       end
 
       def collection_share(item)

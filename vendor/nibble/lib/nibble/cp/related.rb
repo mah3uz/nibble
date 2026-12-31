@@ -28,17 +28,23 @@ module Nibble
         private
 
         def records(type, ids)
-          return {} unless %w[entry term].include?(type.to_s)
+          return {} unless %w[entry term block].include?(type.to_s)
 
           Records.model(type).where(id: ids.grep(/\A\d+\z/)).index_by { |record| record.id.to_s }
         end
 
-        def ability(record) = record.is_a?(Records::Entry) ? "entries.#{record.collection}.view" : "terms.#{record.taxonomy}.view"
+        def ability(record)
+          case record
+          when Records::Entry then "entries.#{record.collection}.view"
+          when Records::Term then "terms.#{record.taxonomy}.view"
+          when Records::LibraryBlock then "library.view"
+          end
+        end
 
         def preview(record)
           values = record.values
           record.blueprint_fields.filter_map do |field|
-            next if field.handle == "title" || field.get("encrypt") || field.get("replicator_preview", true) == false
+            next if field.handle == (record.is_a?(Records::LibraryBlock) ? Library::NAME : "title") || field.get("encrypt") || field.get("replicator_preview", true) == false
 
             text(field, values[field.handle])
           end.join(" · ").truncate(PREVIEW_LENGTH).presence

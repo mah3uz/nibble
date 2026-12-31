@@ -13,7 +13,7 @@ module Nibble
         revisions = all.offset((page - 1) * PER_PAGE).limit(PER_PAGE).to_a
 
         render json: {
-          record: { id: @entry.id, type: "entry", title: @entry.title, path: @entry.uri, lock_version: @entry.lock_version, live: @entry.live? },
+          record: { id: @entry.id, type: @entry.record_type, title: @entry.title, path: @entry.uri, lock_version: @entry.lock_version, live: @entry.live? },
           versions: revisions.map { |revision| version(revision) },
           pagination: { page:, per_page: PER_PAGE, total: all.count, pages: [ (all.count / PER_PAGE.to_f).ceil, 1 ].max }
         }

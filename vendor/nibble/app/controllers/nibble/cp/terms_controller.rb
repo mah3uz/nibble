@@ -73,7 +73,7 @@ module Nibble
           blueprint: blueprint.to_publish_h,
           values: fields.pre_process.values.merge("slug" => term.slug, "lock_version" => term.lock_version),
           field_meta: fields.meta,
-          meta: { id: term.id, status: "published", live: term.live?, lock_version: term.lock_version,
+          meta: { id: term.id, status: "published", live: term.live?, lock_version: term.lock_version, locale: term.locale,
                   permalink: term.uri && "#{Nibble.config.url}#{term.uri}", updated_at: term.updated_at&.utc&.iso8601,
                   updated_by: nil, workflow: "simple", workflow_status: nil },
           draft: nil,

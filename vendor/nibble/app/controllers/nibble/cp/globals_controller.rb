@@ -27,7 +27,7 @@ module Nibble
           blueprint: blueprint.to_publish_h,
           values: fields.pre_process.values,
           field_meta: fields.meta,
-          meta: { id: record.id, status: "published", live: true, lock_version: record.lock_version, permalink: nil,
+          meta: { id: record.id, status: "published", live: true, lock_version: record.lock_version, permalink: nil, locale: record.locale,
                   updated_at: record.updated_at&.utc&.iso8601, updated_by: nil, workflow: "simple", workflow_status: nil },
           draft: nil,
           can: { edit: true, publish: false, delete: false, review: false },

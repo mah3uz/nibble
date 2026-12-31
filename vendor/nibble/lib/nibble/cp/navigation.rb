@@ -21,8 +21,8 @@ module Nibble
 
         def sidebar_problems(schema, sidebar)
           names = sidebar.sections.flat_map { |section| section["items"] } + sidebar.hidden
-          known = [ *schema.collections.map { |item| "collections.#{item.handle}" }, *schema.taxonomies.map { |item| "taxonomies.#{item.handle}" }, "assets" ]
-          (names - known).uniq.map { |name| "sidebar names '#{name}', which doesn't exist: use collections.<handle>, taxonomies.<handle> or assets" } +
+          known = [ *schema.collections.map { |item| "collections.#{item.handle}" }, *schema.taxonomies.map { |item| "taxonomies.#{item.handle}" }, "library", "assets" ]
+          (names - known).uniq.map { |name| "sidebar names '#{name}', which doesn't exist: use collections.<handle>, taxonomies.<handle>, library or assets" } +
             names.tally.select { |_, times| times > 1 }.keys.map { |name| "sidebar lists '#{name}' more than once" }
         end
 
@@ -55,6 +55,7 @@ module Nibble
 
             items["taxonomies.#{taxonomy.handle}"] = item(taxonomy["title"], "/cp/taxonomies/#{taxonomy.handle}", taxonomy["icon"] || "taxonomy")
           end
+          items["library"] = item("Library", "/cp/library", "library") if Library.kinds(schema:).any? && Access.can?(user, "library.view")
           items["assets"] = item("Assets", "/cp/media", "media") if Access.can?(user, "assets.view")
           items
         end
