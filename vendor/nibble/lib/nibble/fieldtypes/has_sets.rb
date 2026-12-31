@@ -113,6 +113,12 @@ module Nibble
         [ rows, transferred ]
       end
 
+      def edit_set_text(row, pass)
+        return row[:values] unless sets_config.dig(row[:type].to_s, "fields")
+
+        pass.fields(row_set_fields(row[:type], row[:values], row[:index]), row[:values])
+      end
+
       def set_search_text(value) = nested_set_values(value, :search_text).compact_blank.join(" ").presence
       def dependencies(value) = nested_set_values(value, :dependencies)
       def links(value) = nested_set_values(value, :links)

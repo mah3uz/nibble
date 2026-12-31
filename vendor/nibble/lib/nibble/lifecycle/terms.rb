@@ -1,7 +1,7 @@
 module Nibble
   class Lifecycle
     class Terms < Handler
-      ACTIONS = %w[create save trash restore purge revert replace_asset share_block].freeze
+      ACTIONS = %w[create save trash restore purge revert replace_asset share_block replace_text restore_text].freeze
 
       def create
         taxonomy = record.taxonomy_item or invalid!(:taxonomy, "isn't in the schema")
@@ -31,6 +31,9 @@ module Nibble
         @attrs = shared_block.call(record.snapshot)
         save
       end
+
+      def replace_text = change_text(chosen_words)
+      def restore_text = change_text(earlier_words)
 
       def revert
         @attrs = attrs.merge(reverted_attrs)

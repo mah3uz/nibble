@@ -69,6 +69,19 @@ module Nibble
         ->(values) { Nibble::Library::Copies.share(values, record.blueprint_fields, block) }
       end
 
+      def chosen_words = Replace::Pass.new(attrs["search"].to_h, user: actor, keys: Array(attrs["keys"]))
+      def earlier_words = Replace::Undo.new(attrs["changes"].to_h, user: actor)
+
+      def change_text(edit)
+        before = record.snapshot
+        @attrs = edit.call(record.blueprint_fields, before)
+        unchanged! if attrs == before
+
+        save
+      end
+
+      def unchanged! = invalid!(:base, "The text has changed since you searched, so it was left as it is.")
+
       def replaced_assets
         %w[from to].map { |key| Records::Asset.kept.find_by(id: attrs[key]) or invalid!(key, "isn't an asset in the library") }
       end

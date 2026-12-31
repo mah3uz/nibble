@@ -172,6 +172,17 @@ module Nibble
       def pictures(value) = super + find_images(to_nodes(value)).filter_map { |node| node["attrs"].to_h.values_at("asset", "alt") if node.dig("attrs", "asset").present? }
       def dependencies(value) = super + image_assets(value).map { |id| "asset:#{id}" }
 
+      def edit_text(value, pass)
+        return pass.text(value) if value.is_a?(String)
+
+        nodes = to_nodes(value)
+        rows = set_rows(nodes).index_by { |row| row[:index] }
+        nodes = edit_words(nodes, pass) if nodes.any? { |node| INLINE_NODES.include?(node["type"]) }
+        nodes.each_with_index.map do |node, index|
+          rows[index] ? node.merge("attrs" => node["attrs"].merge("values" => edit_set_text(rows[index], pass))) : edit_node(node, pass)
+        end
+      end
+
       def search_text(value) = [ plain_text(to_nodes(value)).presence, (set_search_text(value) if sets?) ].compact.join(" ").presence
 
       def ts_type = sets? ? "Array<{ type: 'text'; text: string } | ({ id: string; type: string } & Record<string, unknown>)>" : "string | null"
@@ -206,6 +217,29 @@ module Nibble
           asset = node.dig("attrs", "asset")
           node["type"] == "image" && asset.present? ? node.deep_merge("attrs" => { "asset" => ctx.resolve("asset", asset) }) : node
         end
+      end
+
+      def edit_node(node, pass)
+        return node unless node.is_a?(Hash) && node["content"].is_a?(Array)
+
+        node.merge("content" => edit_words(node["content"].map { |child| edit_node(child, pass) }, pass))
+      end
+
+      # Words can run through several nodes, half of them bold; the new ones take the look of the first.
+      def edit_words(nodes, pass)
+        return nodes unless nodes.any? { |node| node["type"] == "text" }
+
+        pieces = nodes.map { |node| node["type"] == "text" ? node["text"].to_s.dup : "\n" }
+        starts = pieces.inject([ 0 ]) { |all, piece| all << all.last + piece.length }
+        pass.edits(pieces.join).reverse_each do |from, to, words|
+          touched = pieces.each_index.select { |index| starts[index] < to && starts[index + 1] > from }
+          touched.reverse_each do |index|
+            start = [ from - starts[index], 0 ].max
+            stop = [ to - starts[index], starts[index + 1] - starts[index] ].min
+            pieces[index][start...stop] = index == touched.first ? words : ""
+          end
+        end
+        nodes.each_with_index.filter_map { |node, index| node["type"] == "text" ? (node.merge("text" => pieces[index]) if pieces[index] != "") : node }
       end
 
       def row_path(index) = "#{index}.attrs.values"

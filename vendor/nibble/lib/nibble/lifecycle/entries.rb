@@ -1,7 +1,7 @@
 module Nibble
   class Lifecycle
     class Entries < Handler
-      ACTIONS = %w[create save publish unpublish submit approve reject trash restore purge revert discard_draft go_live expire move assign_terms set_field replace_asset share_block].freeze
+      ACTIONS = %w[create save publish unpublish submit approve reject trash restore purge revert discard_draft go_live expire move assign_terms set_field replace_asset share_block replace_text restore_text].freeze
       PUBLISHABLE = { "simple" => nil, "review" => %w[approved scheduled] }.freeze
 
       def initialize(...)
@@ -81,6 +81,9 @@ module Nibble
         from, to = replaced_assets
         change_everywhere { |values| Nibble::Assets.swap(values, from, to) }
       end
+
+      def replace_text = change_text(chosen_words)
+      def restore_text = change_text(earlier_words)
 
       # The page shows the same afterwards, so what is live changes with the draft rather than waiting to be published.
       def share_block = change_everywhere(&shared_block)
@@ -180,6 +183,18 @@ module Nibble
       end
 
       private
+
+      def change_text(edit)
+        fields = record.blueprint_fields
+        current = Replace.versions(record, principal)
+        changed = current.map { |values| edit.call(fields, values) }
+        unchanged! if changed == current
+        return change_at_once(full: true) { |values| edit.call(fields, values) } if self.class.at_once?(record, principal)
+        return discard_draft if record.draft && changed.first == record.snapshot
+
+        @attrs = changed.first
+        save
+      end
 
       def change_everywhere
         before = record.snapshot
@@ -297,9 +312,13 @@ module Nibble
           return save
         end
 
+        change_at_once(full:) { |values| values.merge(handle => yield(values[handle])) }
+      end
+
+      def change_at_once(full:)
         before = record.snapshot
-        apply!(before.merge(handle => yield(before[handle])), full:)
-        record.draft&.update!(data: stored(record.draft.data.merge(handle => yield(record.draft.data[handle]))))
+        apply!(yield(before), full:)
+        record.draft&.update!(data: stored(yield(record.draft.data)))
         revision!(:save)
         emit("record.saved", "changes" => diff(before, record.snapshot))
       end

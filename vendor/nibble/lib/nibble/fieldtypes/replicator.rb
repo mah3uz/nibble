@@ -66,6 +66,7 @@ module Nibble
       end
 
       def shallow_augment(value) = augment(value, shallow: true)
+      def edit_text(value, pass) = rows(value).map { |row| edit_set_text(row, pass) }
       def search_text(value) = set_search_text(value)
 
       def import(value, ctx = nil) = transfer(value, ctx, :import)

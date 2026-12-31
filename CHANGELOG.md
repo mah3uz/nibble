@@ -15,8 +15,8 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 > **Write a block once, show it on many pages.** A call to action or a quote kept in the new library changes everywhere
 > it's used when you publish it there, and editors choose blocks by what they look like.
 
-One database migration adds a table for shared blocks; it only adds, so it can be rolled back, but shared blocks made
-since would go with it.
+Two database migrations add a table each, for shared blocks and for what find and replace has changed. They only add, so
+they can be rolled back, but shared blocks made since would go with them.
 
 ### What's new
 
@@ -96,6 +96,10 @@ since would go with it.
   opening hours, a price. Change it once and every sentence, meta description, search result, feed and API response
   that names it changes, with no theme code. The global lists the pages that use it, and a reference to a field that
   is gone is reported.
+- **Find and replace.** **Tools → Find and replace** changes words across entries, terms, shared blocks and site
+  settings, with match case, whole words and a choice of where to look. Every match is listed in its sentence with a
+  tick to leave it out, each page is saved by its own rules, and a whole run can be undone. Links, email addresses,
+  slugs and fields a person may not edit are never touched.
 
 ### Changed
 

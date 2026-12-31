@@ -41,6 +41,7 @@ module Nibble
         ]
       end
 
+      def edit_text(value, pass) = [ nil, "text" ].include?(config("input_type")) ? pass.text(value) : value
       def search_text(value) = value.is_a?(String) ? value : nil
       def ts_type = config("input_type") == "number" ? "number | null" : "string | null"
     end

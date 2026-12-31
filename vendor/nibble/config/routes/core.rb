@@ -152,6 +152,9 @@ Rails.application.routes.draw do
       end
     end
     resources :imports, only: %i[new create show update]
+    resources :replacements, only: %i[index create show], path: "find-replace" do
+      post :undo, on: :member
+    end
     resource :content_check, only: %i[show create], path: "content-check", controller: "content_check"
     resources :trash, only: :index do
       member do

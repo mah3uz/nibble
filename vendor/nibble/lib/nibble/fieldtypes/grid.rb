@@ -89,6 +89,10 @@ module Nibble
         end
       end
 
+      def edit_text(value, pass)
+        Array(value).each_with_index.map { |row, index| row.to_h.stringify_keys.then { |values| pass.fields(row_fields(index), values) } }
+      end
+
       def search_text(value) = nested_row_values(value, :search_text).compact_blank.join(" ").presence
 
       def ts_type = "Array<Record<string, unknown> & { id: string }>"

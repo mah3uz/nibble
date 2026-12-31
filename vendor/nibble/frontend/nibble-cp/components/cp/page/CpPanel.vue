@@ -13,12 +13,15 @@ const slots = useSlots()
     ]"
   >
     <header
-      v-if="title || description || slots.actions"
+      v-if="title || slots.title || description || slots.actions"
       class="flex min-h-11 items-center justify-between gap-3 py-3 ps-4.5 pe-1"
     >
       <div>
-        <h2 v-if="title" class="flex items-center gap-2 text-sm font-medium text-gray-900 antialiased dark:text-white">
-          {{ title }}
+        <h2
+          v-if="title || slots.title"
+          class="flex items-center gap-2 text-sm font-medium text-gray-900 antialiased dark:text-white"
+        >
+          <slot name="title">{{ title }}</slot>
         </h2>
         <p v-if="description" class="text-sm text-gray-600/90 dark:text-gray-400">{{ description }}</p>
       </div>

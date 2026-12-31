@@ -14,6 +14,7 @@ module Nibble
       ]
 
       def rules = config("character_limit").to_i.positive? ? [ "max:#{config('character_limit')}" ] : []
+      def edit_text(value, pass) = pass.text(value)
       def search_text(value) = value.is_a?(String) ? value : nil
       def ts_type = "string | null"
     end

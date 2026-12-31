@@ -1,7 +1,7 @@
 module Nibble
   class Lifecycle
     class Blocks < Entries
-      ACTIONS = %w[create save publish unpublish submit approve reject trash restore purge revert discard_draft replace_asset].freeze
+      ACTIONS = %w[create save publish unpublish submit approve reject trash restore purge revert discard_draft replace_asset replace_text restore_text].freeze
 
       def create
         invalid!(:set_handle, "isn't a shared block in the schema") unless record.kind
@@ -28,6 +28,10 @@ module Nibble
         transition!(from, record.status)
         revision!(:publish)
         emit("record.published", "changes" => diff(before, record.snapshot))
+      end
+
+      def self.at_once?(record, principal)
+        record.live? && record.workflow == "simple" && Policy.can?(principal, "library.publish", record)
       end
 
       def trash = trash_record!

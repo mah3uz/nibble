@@ -18,6 +18,7 @@ After reading this guide, you will know:
 - Where an entry's URL comes from, and what happens when it changes.
 - How pages are nested and ordered.
 - How deleting and restoring work.
+- How to change words on many pages at once.
 
 ## 1. The listing
 
@@ -190,3 +191,22 @@ A page with pages under it cannot be trashed until they are moved or trashed fir
 > [!WARNING]
 > If a menu or another page uses what you are trashing or unpublishing, one entry or several, Nibble names those places and
 > asks you to confirm. They stop showing it until it is back. You can also send its visitors to another page.
+
+## 6. Find and replace
+
+When a product is renamed or a job title changes, **Tools → Find and replace** changes the words everywhere at once.
+
+1. Type what to find and what to put in its place. Leave the second box empty to remove the words. **Match case** and **Whole
+   words** narrow the search, and **In** limits it to some kinds of content.
+2. **Find** lists every match in its sentence. Untick any you want to leave, one at a time or a whole page.
+3. **Replace** changes the ones still ticked, in the background.
+
+Each page is saved once, by its own rules. If you may publish it, a live page changes at once and any draft of it stays a
+draft; otherwise, and where changes are reviewed, the change waits in a draft. A passage somebody edits after your search is
+left alone, and the result says so.
+
+It changes words in titles, text, blocks, search settings, shared blocks and site settings. It never changes links, email
+addresses, slugs or anything you may not edit. Menus aren't searched.
+
+**Undo all**, on the result, puts back what the run changed, except a field somebody has edited since. Your last runs are listed
+under **Find and replace**, and are kept for 90 days.

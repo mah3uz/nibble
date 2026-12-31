@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_000100) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -614,6 +614,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.index ["uuid"], name: "index_terms_on_uuid", unique: true
   end
 
+  create_table "text_replacements", force: :cascade do |t|
+    t.json "changes_made", default: [], null: false
+    t.datetime "created_at", null: false
+    t.json "matches", default: {}, null: false
+    t.json "problems", default: [], null: false
+    t.json "search", default: {}, null: false
+    t.string "status", default: "running", null: false
+    t.datetime "updated_at", null: false
+    t.integer "user_id", null: false
+    t.index ["user_id", "created_at"], name: "index_text_replacements_on_user_id_and_created_at"
+  end
+
   create_table "webhook_deliveries", force: :cascade do |t|
     t.integer "attempts", default: 0, null: false
     t.datetime "created_at", null: false
@@ -680,6 +692,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
   add_foreign_key "nibble_user_roles", "nibble_users", column: "user_id", on_delete: :cascade
   add_foreign_key "revisions", "nibble_users", column: "actor_id"
   add_foreign_key "terms", "terms", column: "origin_id"
+  add_foreign_key "text_replacements", "nibble_users", column: "user_id", on_delete: :cascade
   add_foreign_key "webhook_deliveries", "webhooks", on_delete: :cascade
   add_foreign_key "workflow_transitions", "nibble_users", column: "actor_id"
 

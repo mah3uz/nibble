@@ -20,6 +20,7 @@ module Nibble
 
       def default_value = {}
 
+      def edit_text(value, pass) = value.is_a?(Hash) ? value.merge(value.slice("title", "description").transform_values { |text| pass.text(text) }) : value
       def fill(value) = value.is_a?(Hash) ? value.merge(value.slice("title", "description").transform_values { |text| Facts.fill(text) }) : value
 
       def pre_process(value)

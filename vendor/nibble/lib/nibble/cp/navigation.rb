@@ -97,6 +97,7 @@ module Nibble
             children = [ item("Missing pages", "/cp/404s", "magnifying-glass") ]
             items << item("Redirects", "/cp/redirects", "redirects", children:)
           end
+          items << item("Find and replace", "/cp/find-replace", "replace") if Replace.for?(user)
           items << item("Content check", "/cp/content-check", "clipboard") if ContentCheck.for?(user)
           items << item("Webhooks", "/cp/webhooks", "webhooks") if Access.can?(user, Webhooks::MANAGE_ABILITY)
           if Access.can?(user, "utilities.view")
