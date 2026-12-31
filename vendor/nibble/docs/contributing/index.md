@@ -4,6 +4,7 @@ title: Contributing to Nibble
 description: Working on Nibble itself — getting set up, finding your way around, and sending a change back that is
   easy to take.
 order: 8
+seo: { exact_title: true }
 ---
 
 # Contributing to Nibble

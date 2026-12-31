@@ -4,6 +4,7 @@ title: Getting Started with Nibble
 description: Build Tidewater's marketing site from an empty directory — landing pages, a blog, a help centre written
   as files and a demo form — and get it ready to deploy.
 order: 1
+seo: { exact_title: true }
 ---
 
 # Getting Started with Nibble

@@ -49,6 +49,7 @@ links:
 - title: Contributing
   link: /docs/contributing
   text: How Nibble is built, its invariants and tests, and how a release is made.
+seo: { exact_title: true }
 ---
 
 # Nibble Guides

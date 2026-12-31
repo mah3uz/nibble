@@ -4,6 +4,7 @@ title: Extending Nibble
 description: The seams a site adds its own behaviour through, so an upgrade never conflicts with what you added — and
   when you do not need one at all.
 order: 6
+seo: { exact_title: true }
 ---
 
 # Extending Nibble

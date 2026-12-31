@@ -23,11 +23,12 @@ written = releases.map do |release|
     "description" => release["summary"] || release["headline"] || "What changed in Nibble #{version}.",
     "published_at" => release.fetch("released_at"),
     "security" => release.fetch("security", false),
-    "notes_url" => release["url"]
+    "notes_url" => release["url"],
+    "seo" => { "title" => "Nibble #{version} release notes", "exact_title" => true }
   }.compact
   body = <<~MD
     ---
-    #{front.map { |key, value| "#{key}: #{value.is_a?(String) ? value.inspect : value}" }.join("\n")}
+    #{front.map { |key, value| "#{key}: #{value.is_a?(String) ? value.inspect : value.to_json}" }.join("\n")}
     ---
 
     #{release.fetch('body').strip}

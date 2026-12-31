@@ -35,7 +35,10 @@ const set = (key: keyof Seo, value: unknown, debounce = true) =>
   (debounce ? updateDebounced : update)({ ...seo.value, [key]: value })
 
 const fallbackTitle = computed(() => String(siblings.value.title ?? ''))
-const fallbackDescription = computed(() => String(siblings.value.excerpt ?? ''))
+const fallbackDescription = computed(() => {
+  const own = [siblings.value.excerpt, siblings.value.description]
+  return own.find((text): text is string => typeof text === 'string' && text.trim() !== '') ?? ''
+})
 const title = computed(() => fillFacts(seo.value.title || fallbackTitle.value, cp.value.facts))
 const description = computed(() => fillFacts(seo.value.description || fallbackDescription.value, cp.value.facts))
 const titleLimit = computed(() => Number(props.config.title_limit) || 60)

@@ -9,6 +9,11 @@ module Nibble
       (template.presence || "{title} · {site_name}").gsub("{title}", base).gsub("{site_name}", site_name)
     end
 
+    # What a page says about itself in plain text. Rich text arrives as HTML, which has no place in a description.
+    def self.summary(values)
+      values.values_at("excerpt", "description").find { |text| text.is_a?(String) && text.present? && !text.lstrip.start_with?("<") }
+    end
+
     def initialize(page:, site:, kind:, url:)
       @page = page.to_h
       @values = @page["seo"].to_h
@@ -45,7 +50,7 @@ module Nibble
     def title = self.class.full_title(@page["title"], @values, template: @globals["title_template"], site_name: @site_name)
 
     def description
-      [ @values["description"], (@page["excerpt"] if @page["excerpt"].is_a?(String)), @globals["default_description"] ].find(&:present?)
+      [ @values["description"], self.class.summary(@page), @globals["default_description"] ].find(&:present?)
     end
 
     def canonical

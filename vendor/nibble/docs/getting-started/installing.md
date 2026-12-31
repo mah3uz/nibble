@@ -4,6 +4,7 @@ title: Installing Nibble
 description: What your machine needs, every question the installer asks, the files it writes, and what to do when
   something goes wrong.
 order: 2
+seo: { exact_title: true }
 ---
 
 # Installing Nibble

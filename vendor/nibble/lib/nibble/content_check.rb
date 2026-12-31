@@ -5,7 +5,7 @@ module Nibble
     KINDS = %w[link section fact picture title description].freeze
     STALE_AFTER = 1.day
     RUN_LIMIT = 30.minutes
-    KEY = "nibble/content_check/4".freeze
+    KEY = "nibble/content_check/5".freeze
     RUNNING_KEY = "nibble/content_check/running".freeze
     NAMED = 3
 
@@ -116,7 +116,7 @@ module Nibble
         seo = fields.get("seo").value.to_h
         next if seo["noindex"]
 
-        [ record, seo["description"].presence || record.values["excerpt"].then { |text| text if text.is_a?(String) }.presence ]
+        [ record, seo["description"].presence || Seo.summary(record.values) ]
       end
       shared = own.group_by { |record, text| [ record.locale, text ] }
       own.filter_map do |record, text|

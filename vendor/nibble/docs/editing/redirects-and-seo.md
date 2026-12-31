@@ -24,7 +24,7 @@ Every page and post has an **SEO** tab: the title search engines show, the descr
 the image used when someone shares the link, and two switches that keep the page out of search results or out of the
 sitemap.
 
-Leave them empty and they fall back to what the entry already has — its title, its excerpt, its featured image — and
+Leave them empty and they fall back to what the entry already has — its title, its excerpt or description, its featured image — and
 then to the site's defaults under **Site settings → SEO**. A page is never unlabelled. Fill them in when the page's own
 title is not the one you want in a search result.
 

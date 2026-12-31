@@ -29,9 +29,11 @@ Left empty, each falls back to something sensible:
 | Tag | Comes from |
 |---|---|
 | title | the SEO title, else the entry's title — then put through the site's **title template** |
-| description | the SEO description, else the entry's excerpt, else the site's default description |
+| description | the SEO description, else the entry's `excerpt`, else its `description`, else the site's default description |
 | share image | the SEO share image, else the featured image, else the site's default share image |
 | canonical URL | the SEO canonical URL, else the page's own URL |
+
+`excerpt` and `description` count when they are plain text; a rich text field is passed over.
 
 So a post published without anyone touching the SEO tab still has a proper title, description and share card.
 
