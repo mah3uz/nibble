@@ -34,6 +34,7 @@ type CpProps = {
     abilities: string[]
     collections: CpCollection[]
     nav: NavSection[]
+    hidden_nav: NavItem[]
     preferences: CpPreferences
     site_url: string
     session: { lifetime: number; remaining: number | null }

@@ -16,6 +16,7 @@ module Nibble
           abilities: Nibble::Access.abilities(Nibble::Current.user),
           collections: Nibble.schema.collections.map { |item| collection_share(item) },
           nav: Nibble::Cp::Navigation.for(Nibble::Current.user),
+          hidden_nav: Nibble::Cp::Navigation.hidden(Nibble::Current.user),
           preferences: Nibble::UserPreferences.all(Nibble::Current.user),
           locales: Nibble.config.locales.map { |locale| { code: locale.code, default: locale.default } },
           format_locale: format_locale,

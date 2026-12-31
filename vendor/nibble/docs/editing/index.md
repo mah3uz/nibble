@@ -46,6 +46,8 @@ addresses visitors asked for and did not find. See [Fix search results, share ca
 
 **Types** is a read-only map of the fields each kind of content has. Look there to see what a page type holds; you can't change anything on it.
 
+Your site may split **Content** into groups of its own, or leave out a list that is rarely opened; search still finds it.
+
 You only see what your role allows. A shorter sidebar than a colleague's is not a fault; it is the role you were
 given. See [Users and roles](../running/users-and-roles.md).
 

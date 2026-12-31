@@ -6,14 +6,24 @@ module Nibble
       class << self
         def icon?(name) = name.to_s.match?(/\A[a-z0-9-]+\z/) && Rails.root.join(ICONS_PATH, "#{name}.svg").exist?
 
-        def for(user, schema: Nibble.schema)
+        def for(user, schema: Nibble.schema, sidebar: Nibble.config.sidebar)
           [
             section("top", nil, [ item("Dashboard", "/cp", "dashboard") ]),
-            section("content", "Content", content_items(user, schema)),
+            *content_sections(user, schema, sidebar),
             section("structure", "Structure", structure_items(user, schema)),
             section("tools", "Tools", tools_items(user, schema)),
             section("users", "Users", users_items(user))
           ].compact
+        end
+
+        # Left out of the sidebar by the site, not by a permission, so search still offers them.
+        def hidden(user, schema: Nibble.schema, sidebar: Nibble.config.sidebar) = content_items(user, schema).slice(*sidebar.hidden).values
+
+        def sidebar_problems(schema, sidebar)
+          names = sidebar.sections.flat_map { |section| section["items"] } + sidebar.hidden
+          known = [ *schema.collections.map { |item| "collections.#{item.handle}" }, *schema.taxonomies.map { |item| "taxonomies.#{item.handle}" }, "assets" ]
+          (names - known).uniq.map { |name| "sidebar names '#{name}', which doesn't exist: use collections.<handle>, taxonomies.<handle> or assets" } +
+            names.tally.select { |_, times| times > 1 }.keys.map { |name| "sidebar lists '#{name}' more than once" }
         end
 
         private
@@ -25,19 +35,28 @@ module Nibble
 
         def section(handle, label, items) = items.any? ? { "handle" => handle, "label" => label, "items" => items } : nil
 
+        def content_sections(user, schema, sidebar)
+          items = content_items(user, schema).except(*sidebar.hidden)
+          sections = sidebar.sections.presence || [ { "title" => "Content", "items" => [] } ]
+          placed = sections.map { |section| [ section["title"], section["items"].filter_map { |name| items.delete(name) } ] }
+          placed.first.last.concat(items.values)
+          placed.each_with_index.map { |(title, listed), index| section(index.zero? ? "content" : "content-#{index + 1}", title, listed) }
+        end
+
         def content_items(user, schema)
-          collections = schema.collections.filter_map do |collection|
+          items = {}
+          schema.collections.each do |collection|
             next unless Access.can?(user, "entries.#{collection.handle}.view")
 
-            item(collection["title"], "/cp/collections/#{collection.handle}", collection["icon"] || "collection")
+            items["collections.#{collection.handle}"] = item(collection["title"], "/cp/collections/#{collection.handle}", collection["icon"] || "collection")
           end
-          taxonomies = schema.taxonomies.filter_map do |taxonomy|
+          schema.taxonomies.each do |taxonomy|
             next unless Access.can?(user, "terms.#{taxonomy.handle}.view")
 
-            item(taxonomy["title"], "/cp/taxonomies/#{taxonomy.handle}", taxonomy["icon"] || "taxonomy")
+            items["taxonomies.#{taxonomy.handle}"] = item(taxonomy["title"], "/cp/taxonomies/#{taxonomy.handle}", taxonomy["icon"] || "taxonomy")
           end
-          assets = Access.can?(user, "assets.view") ? [ item("Assets", "/cp/media", "media") ] : []
-          collections + taxonomies + assets
+          items["assets"] = item("Assets", "/cp/media", "media") if Access.can?(user, "assets.view")
+          items
         end
 
         def structure_items(user, schema)

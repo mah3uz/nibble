@@ -129,24 +129,22 @@ function removeRecent(url: string) {
 }
 
 const navCommands = computed<PaletteCommand[]>(() =>
-  cp.value.nav.flatMap((section) =>
-    section.items.flatMap((item) => [
-      {
-        id: item.url,
-        title: item.title,
-        icon: iconFor(item.icon),
-        url: item.url,
-        run: () => navigate(item.url, item.title),
-      },
-      ...(item.children ?? []).map((child) => ({
-        id: child.url,
-        title: `${item.title} › ${child.title}`,
-        icon: iconFor(child.icon),
-        url: child.url,
-        run: () => navigate(child.url, child.title),
-      })),
-    ]),
-  ),
+  [...cp.value.nav.flatMap((section) => section.items), ...cp.value.hidden_nav].flatMap((item) => [
+    {
+      id: item.url,
+      title: item.title,
+      icon: iconFor(item.icon),
+      url: item.url,
+      run: () => navigate(item.url, item.title),
+    },
+    ...(item.children ?? []).map((child) => ({
+      id: child.url,
+      title: `${item.title} › ${child.title}`,
+      icon: iconFor(child.icon),
+      url: child.url,
+      run: () => navigate(child.url, child.title),
+    })),
+  ]),
 )
 
 const THEME_CYCLE: CpPreferences['theme'][] = ['system', 'light', 'dark']

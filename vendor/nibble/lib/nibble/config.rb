@@ -1,5 +1,6 @@
 module Nibble
   class Config
+    Sidebar = Data.define(:sections, :hidden)
     Locale = Data.define(:code, :default, :url_prefix, :search_tokenizer)
 
     # A site can add reserved paths but never drop these: without /cp an entry can claim the Control Plane.
@@ -25,7 +26,7 @@ module Nibble
       "outbound" => { "allowed_hosts" => [], "secrets" => [], "config" => {}, "allow_private_networks" => false }
     }.freeze
 
-    attr_reader :load_defaults, :theme, :url, :locales, :reserved_paths, :disable, :trash_retention_days, :session_idle, :asset_extensions, :asset_presets, :max_upload_bytes,
+    attr_reader :load_defaults, :theme, :url, :sidebar, :locales, :reserved_paths, :disable, :trash_retention_days, :session_idle, :asset_extensions, :asset_presets, :max_upload_bytes,
                 :outbound_allowed_hosts, :outbound_secrets, :outbound_config, :outbound_allow_private_networks
 
     def initialize(values, themes_path: nil, site_schema_path: nil, content_path: nil, published_path: nil, types_path: nil, agents_path: nil)
@@ -49,6 +50,7 @@ module Nibble
       @asset_extensions = Array(assets["additional_extensions"]).map { |ext| ext.to_s.downcase.delete_prefix(".") }.freeze
       @asset_presets = parse_presets(assets["presets"])
       @max_upload_bytes = (assets["max_upload_mb"] || 50).to_i.megabytes
+      @sidebar = parse_sidebar(values["sidebar"])
       outbound = values["outbound"].to_h
       @outbound_allowed_hosts = Array(outbound["allowed_hosts"]).map { |host| host.to_s.downcase }.freeze
       @outbound_secrets = Array(outbound["secrets"]).map(&:to_s).freeze
@@ -88,6 +90,20 @@ module Nibble
     def active_theme = theme_path && Theme.load(theme_path)
 
     private
+
+    def parse_sidebar(raw)
+      raw = {} if raw.nil?
+      raise ConfigError.new("sidebar", "must hold sections, hidden or both") unless raw.is_a?(Hash) && (raw.keys - %w[sections hidden]).empty?
+
+      sections = Array(raw["sections"]).map do |section|
+        unless section.is_a?(Hash) && section["title"].present? && (section.keys - %w[title items]).empty?
+          raise ConfigError.new("sidebar.sections", "each section needs a title and a list of items")
+        end
+
+        { "title" => section["title"].to_s, "items" => Array(section["items"]).map(&:to_s) }
+      end
+      Sidebar.new(sections:, hidden: Array(raw["hidden"]).map(&:to_s)).freeze
+    end
 
     def parse_presets(raw)
       raw.to_h.to_h do |name, preset|

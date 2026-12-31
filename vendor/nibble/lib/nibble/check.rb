@@ -61,6 +61,7 @@ module Nibble
       check_outbound
       check_navigation(schema)
       check_icons(schema)
+      check_sidebar(schema)
       check_search(schema)
       check_sidecars(schema)
       check_theme(schema)
@@ -364,6 +365,10 @@ module Nibble
 
         problem(item.path, "icon '#{item['icon']}' isn't one of the Control Plane icons in #{Cp::Navigation::ICONS_PATH}")
       end
+    end
+
+    def check_sidebar(schema)
+      Cp::Navigation.sidebar_problems(schema, @config.sidebar).each { |message| problem("config/nibble.yml", message) }
     end
 
     def check_search(schema)

@@ -21,6 +21,9 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
   together, never your own account, and only an administrator can change an administrator. Form submissions caught as
   spam can be marked **Not spam** together. **Failed jobs** have **Retry all** and **Discard all**. A list with nothing
   to do in bulk no longer shows checkboxes.
+- **Arrange the sidebar.** `sidebar` in `config/nibble.yml` groups collections, taxonomies and assets into titled
+  sections, in your order, and hides the ones editors reach another way. Without it nothing changes, a new collection
+  always shows up, and roles still decide what each person sees.
 - **`record.deleted`** is sent to webhooks and event subscribers when something is deleted for good, and recorded in the
   audit log. A webhook listening to `record.*` receives it too.
 

@@ -44,6 +44,7 @@ rest of the check, since nothing else can be judged until it is fixed.
 | `belongs to …, which isn't defined` | a blueprint for a collection or taxonomy that does not exist | create the collection, or move or delete the blueprint |
 | `no blueprint at …`, `no taxonomy '…'` | a collection or field names something that is not there | create it, or correct the handle |
 | `… doesn't exist in the schema`, `… is core-owned and can't be disabled` | `disable:` in `config/nibble.yml` names something missing or something Nibble needs | remove that line |
+| `sidebar names '…', which doesn't exist …`, `sidebar lists '…' more than once` | `sidebar:` in `config/nibble.yml` has a collection or taxonomy that was renamed or removed, or has it twice | correct the name, or remove the line |
 | `handles can't contain '::'` | `::` is reserved for Nibble's own fieldsets | rename it |
 
 ## 2. Fields

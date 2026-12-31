@@ -92,6 +92,7 @@ In production, a missing job or a passkey setting that no longer allows the site
 | `locales` | the site's languages: `code`, `default`, `url_prefix`, and `search_tokenizer` (`porter` or `trigram`); [forms](../modelling/form-translation.md) take text per locale |
 | `reserved_paths` | paths content may never claim, on top of Nibble's own |
 | `disable` | schema from Nibble or the theme to switch off, as `kind/handle` — `navigation/footer` |
+| `sidebar` | how the Control Plane's sidebar groups your content — see [below](#9-the-sidebar) |
 | `trash.retention_days` | how long trashed content is kept; 30 by default |
 | `session.idle_minutes` | how long a Control Plane session lasts without activity before it ends; 120 by default |
 | `assets.max_upload_mb` | the largest file anyone may upload |
@@ -231,3 +232,27 @@ bin/rails nibble:check
 ```
 
 prints the same report whenever you ask. Run it before you deploy.
+
+## 9. The sidebar
+
+The Control Plane lists every collection, taxonomy and Assets under **Content**. Once a site has collections that only
+feed parts of pages, or lists nobody opens daily, group them so editors meet what they work on first:
+
+```yaml
+sidebar:
+  sections:
+    - title: Content
+      items: [collections.pages, collections.posts, taxonomies.topics, assets]
+    - title: Marketing
+      items: [collections.testimonials]
+  hidden: [collections.step_lists]
+```
+
+- The sections take the place of **Content**, in the order you write them, and so do the items in each. **Structure**,
+  **Tools** and **Users** stay as they are.
+- Anything you don't name goes at the end of the first section, so a new collection is never lost.
+- `hidden` takes an item out of the sidebar. It is not a permission: search, links and its address still open it. To
+  keep people out, change their [role](users-and-roles.md).
+- A person sees only what their role allows, and a section with nothing for them isn't drawn.
+
+`bin/rails nibble:check` reports a name that doesn't exist or is listed twice.
