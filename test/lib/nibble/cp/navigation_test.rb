@@ -6,8 +6,8 @@ class Nibble::Cp::NavigationTest < ActiveSupport::TestCase
   def titles(sections) = sections.to_h { |section| [ section["label"], section["items"].map { |item| item["url"].split("/").last } ] }
   def everything = titles(content(users(:admin), nil))["Content"]
 
-  test "with nothing arranged, all content is under one heading, collections first and assets last" do
-    assert_equal [ *Nibble.schema.collections.map(&:handle), *Nibble.schema.taxonomies.map(&:handle), "media" ], everything
+  test "with nothing arranged, all content is under one heading, collections first, then the library and assets" do
+    assert_equal [ *Nibble.schema.collections.map(&:handle), *Nibble.schema.taxonomies.map(&:handle), "library", "media" ], everything
   end
 
   test "a site groups and orders its content, and what it doesn't name joins the first group so nothing new is lost" do

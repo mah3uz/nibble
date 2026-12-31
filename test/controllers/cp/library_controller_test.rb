@@ -131,4 +131,22 @@ class Nibble::Cp::LibraryControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "Superb", Nibble::Presenter.present([ preview ]).first["blocks"].first["words"]
   end
+
+  test "a set's picture is served to people signed in, and no other file is" do
+    Nibble.config.theme_path.join("previews").mkpath
+    Nibble.config.theme_path.join("previews/quote.svg").write("<svg/>")
+    get "/cp/set-previews/previews/quote.svg"
+    assert_equal [ "image/svg+xml", "<svg/>" ], [ response.media_type, response.body ]
+    assert_match "default-src 'none'", response.headers["Content-Security-Policy"]
+
+    Nibble.config.theme_path.join("../outside.svg").write("<svg/>")
+    %w[theme.yml previews/%2e%2e/%2e%2e/outside.svg ..%2foutside.svg].each do |path|
+      get "/cp/set-previews/#{path}"
+      assert_response :not_found, path
+    end
+
+    sign_out
+    get "/cp/set-previews/previews/quote.svg"
+    assert_response :redirect
+  end
 end

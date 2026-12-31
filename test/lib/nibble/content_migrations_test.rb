@@ -890,4 +890,17 @@ class Nibble::ContentMigrationsTest < ActiveSupport::TestCase
     assert_match "articles.summary has a value and quote has no summary", assert_raises(Nibble::Error) { move_quotes({}) }.message
     assert_equal 0, Nibble::Records::LibraryBlock.count
   end
+
+  test "text left behind in a row stays hidden where its entry was blank, as it was before the move" do
+    use_reference_sets
+    praise = publish_entry(create_entry("articles", { "title" => "Praise" }))
+    page = legacy(create_entry("landing", { "title" => "Home" }),
+      "blocks" => [ { "id" => "a", "type" => "quote", "source" => [ praise.id.to_s ], "words" => "Written before the entry was chosen", "tone" => "dark" } ])
+
+    move_quotes
+
+    block = Nibble::Records::LibraryBlock.find(page.reload.data["blocks"].first["shared"])
+    assert_nil block.data["words"]
+    assert_equal "dark", block.data["tone"], "what the entry never decided still comes from the row"
+  end
 end

@@ -193,8 +193,9 @@ class Nibble::LibraryTest < ActiveSupport::TestCase
   test "a set's picture comes from the theme or the site, and never from anywhere else on the server" do
     picture = Nibble.config.theme_path.join("previews/cta.svg").tap { |file| file.dirname.mkpath }
     picture.write("<svg/>")
+    outside = Nibble.config.theme_path.join("../outside.svg").cleanpath.tap { |file| file.write("<svg/>") }
     assert_match %r{\A/cp/set-previews/previews/cta.svg\?v=\d+\z}, Nibble::SetPreviews.url("previews/cta.svg")
-    [ "previews/missing.png", "theme.yml", "../../public/icon.png", "/etc/hosts.png", nil, [ "a.png" ] ].each do |path|
+    [ "previews/missing.png", "theme.yml", "../outside.svg", outside.to_s, nil, [ "a.png" ] ].each do |path|
       assert_nil Nibble::SetPreviews.url(path), path.inspect
     end
   end

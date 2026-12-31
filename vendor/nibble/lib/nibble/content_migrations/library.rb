@@ -59,17 +59,23 @@ module Nibble
 
         content = from_entry(entry)
         own = row.slice(*@kind.own).reject { |_, value| blank?(value) }
-        shared = row.except("id", "type", "enabled", @field, *@kind.own).merge(content.except(*@kind.own))
+        shared = row.except("id", "type", "enabled", @field, *@kind.own, *filled_by(entry)).merge(content.except(*@kind.own))
         block = block(entry, record.locale, shared)
         row.slice("id", "type", "enabled").merge(content.slice(*@kind.own), own, "shared" => block.id.to_s)
       end
 
+      # The page showed the entry's value even where it was blank, so text left in the row must not come back in its place.
+      def filled_by(entry) = [ "title", *entry.blueprint_fields.handles ].filter_map { |from| destination(from) }
+
+      def known = @known ||= Fields.new(@kind.config["fields"], schema: Nibble.schema, source: @kind.path).handles
+
+      def destination(from) = @map.fetch(from) { from if known.include?(from) } || nil
+
       def from_entry(entry)
-        known = Fields.new(@kind.config["fields"], schema: Nibble.schema, source: @kind.path).handles
         entry.data.to_h.merge("title" => entry.title).except("search").each_with_object({}) do |(from, value), content|
           next if blank?(value) || @map[from] == false
 
-          to = @map[from] || (from if known.include?(from))
+          to = destination(from)
           next content[to] = value if to
           next if from == "title"
 

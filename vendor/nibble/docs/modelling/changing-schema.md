@@ -313,7 +313,8 @@ and the fields in the set's `own`.
 
 `map` says which field of the set each field of the entry fills. A field with the same handle needs no line, and
 `false` drops one; an entry with a value that has nowhere to go stops the migration rather than losing it. An entry's
-value wins over what the block held in the same field, except in `own` fields, where the page's stays. Pages that show
+value wins over what the block held in the same field, even when it is blank, except in `own` fields, where the page's
+stays. Pages that show
 one entry with different settings around it get a shared block each, so no page changes what it shows.
 
 Blocks that point at nothing, at several entries or at one that isn't published are left as they are, and the report

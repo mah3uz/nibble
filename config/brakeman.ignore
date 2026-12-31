@@ -23,6 +23,14 @@
       "file": "vendor/nibble/app/controllers/nibble/cp/form_files_controller.rb",
       "line": 13,
       "note": "The URL is a short-lived signed storage link Active Storage generated for a submission's own file, not a value from the request."
+    },
+    {
+      "fingerprint": "3d72e507a648f43f2ec5786274dcf17a1ff899256f75d4f311aedc6eb82079cc",
+      "check": "SendFile",
+      "message": "Parameter value used in file name",
+      "file": "vendor/nibble/app/controllers/nibble/cp/set_previews_controller.rb",
+      "line": 8,
+      "note": "SetPreviews.file only answers with an image file whose resolved path is inside the theme's folder or site/, and only signed-in people reach it."
     }
   ],
   "brakeman_version": "8.0.6"
