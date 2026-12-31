@@ -12,6 +12,8 @@ Nibble is in beta: a release is meant to keep a working site working, and what i
 
 ## Unreleased
 
+## 0.26.1 — 2026-12-31 22:41 +0600
+
 ### Fixes
 
 - **An upgrade that needs a newer Ruby says how to move to it.** It named the version it needed and stopped; it now lists what
