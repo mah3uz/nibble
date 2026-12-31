@@ -354,12 +354,14 @@ the set's `own` fields.
 | `set` | the set whose copies to share |
 | `collection` | look only there; without it, in every entry, term and global set |
 | `field` | look only in this field of each blueprint |
-| `name` | what to call the shared block in the library; without it, its first words |
+| `name` | what to call the shared block in the library |
+| `name_from` | the text field to name it after, such as `heading` |
 
-Copies that differ get a shared block each, named `Customer stories (2)` and so on, and each language has its own. A block used
-once stays as it is, unless the library already holds the same one. Blocks inside other blocks and rich text are found too,
-and drafts change with what is live. A copy that isn't valid any more, such as one missing a field that is now required,
-is left alone and named in the report.
+Without either, a block is named after its first words, leaving out tokens such as `{phone}`. Copies that differ get a
+shared block each; when two would have the same name, the second also says which page it came from:
+`Customer stories (Home)`. Each language has its own. A block used once stays as it is, unless the library already holds the
+same one. Blocks inside other blocks and rich text are found too, and drafts change with what is live. A copy that isn't
+valid any more, such as one missing a field that is now required, is left alone and named in the report.
 
 ## 5. Changing a field's type
 

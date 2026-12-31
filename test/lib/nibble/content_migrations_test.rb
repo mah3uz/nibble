@@ -988,8 +988,37 @@ class Nibble::ContentMigrationsTest < ActiveSupport::TestCase
 
     counts = share_quotes({ "name" => "Praise" }).first.counts
 
-    assert_equal [ "Praise", "Praise (2)" ], Nibble::Records::LibraryBlock.order(:id).pluck(:title)
+    assert_equal [ "Praise", "Praise (Home)" ], Nibble::Records::LibraryBlock.order(:id).pluck(:title)
     assert_equal bad, page.reload.data["blocks"].last(2)
-    assert_match "leaving Praise (3) (words:", counts.first.first
+    assert_match "leaving Praise (2) (words:", counts.first.first
+  end
+
+  test "a shared block is named after its words without the tokens, or after the field asked for" do
+    use_library
+    rows = [ "{loan_type} funding", "{phone}" ].flat_map { |words| Array.new(2) { { "type" => "quote", "words" => words } } }
+    legacy(create_entry("landing", { "title" => "Home" }), "blocks" => rows.each_with_index.map { |row, index| { "id" => index.to_s, **row } })
+
+    share_quotes
+
+    assert_equal [ "Quote", "funding" ], Nibble::Records::LibraryBlock.pluck(:title).sort
+    kind = { "display" => "Quote", "library" => true, "fields" => %w[kicker heading].map { |handle| { "handle" => handle, "field" => { "type" => "text" } } } << { "handle" => "photo", "field" => { "type" => "assets" } } }
+    use_library("quote" => kind, "columns" => { "fields" => kind["fields"] })
+    problem = ->(args) { Nibble::ContentMigrations::ShareIdentical.problem({ "set" => "quote", **args }) }
+    assert_match "isn't a text field", problem.({ "name_from" => "photo" })
+    assert_match "not both", problem.({ "name" => "A", "name_from" => "heading" })
+    assert_nil problem.({ "name_from" => "heading" })
+    named = Nibble::ContentMigrations::ShareIdentical.new({ "set" => "quote", "name_from" => "heading" })
+    assert_equal "Why us", named.send(:first_words, { "kicker" => "New", "heading" => "Why us" })
+  end
+
+  test "sharing leaves records without the block unread" do
+    use_library
+    other = legacy(create_entry("landing", { "title" => "Other" }), "blocks" => [ { "id" => "a", "type" => "plain", "body" => "x" } ])
+    page = legacy(create_entry("landing", { "title" => "Page" }), "blocks" => [ { "id" => "a", "type" => "quote", "words" => "x" } ])
+
+    assert_equal [ page ], Nibble::Library::Copies.mentioning(Nibble::Records::Entry.all, "quote").to_a
+    lifecycle(other, :save, "title" => "Other")
+    lifecycle(publish_entry(other), :save, "blocks" => [ { "id" => "b", "type" => "quote", "words" => "x" } ])
+    assert_includes Nibble::Library::Copies.mentioning(Nibble::Records::Entry.all, "quote").to_a, other
   end
 end

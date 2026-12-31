@@ -22,14 +22,20 @@ module Nibble
 
       # Records in the block's language whose saved content holds a copy of it.
       def of(block, except: nil)
-        text = ->(model) { Arel::Nodes::NamedFunction.new("CAST", [ model.arel_table[:data].as("TEXT") ]) }
-        [ Records::Entry.kept, Records::Term.kept, Records::GlobalSet ].flat_map do |scope|
-          scope.where(locale: block.locale).where(text.(scope).matches("%#{ActiveRecord::Base.sanitize_sql_like(block.set_handle.to_json)}%", nil, true)).select do |record|
+        [ Records::Entry.kept, Records::Term.kept, Records::GlobalSet.all ].flat_map do |scope|
+          mentioning(scope.where(locale: block.locale), block.set_handle, drafts: false).select do |record|
             next if except == "#{record.record_type}:#{record.id}" || !(record.is_a?(Records::GlobalSet) ? record.item : record.blueprint_item)
 
             share(record.data, record.blueprint_fields, block) != record.data
           end
         end
+      end
+
+      # A cheap look that leaves out records without the set, so only the rest have their fields read.
+      def mentioning(scope, handle, drafts: true)
+        models = [ scope.klass, *(Records::Draft if drafts) ]
+        named = models.map { |model| Arel::Nodes::NamedFunction.new("CAST", [ model.arel_table[:data].as("TEXT") ]).matches("%#{ActiveRecord::Base.sanitize_sql_like(handle.to_s.to_json)}%", nil, true) }
+        (drafts ? scope.left_outer_joins(:draft) : scope).where(named.reduce(:or))
       end
 
       def blank?(value) = value.nil? || value == "" || value == [] || value == {}

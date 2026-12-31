@@ -125,7 +125,7 @@ module Nibble
         library = Library.new(args)
         message = "move #{args['collection']} to the library as #{args['set']}"
         count = [ Records::Entry, Records::Term, Records::GlobalSet ].sum do |model|
-          change_records(model.all, message) { |data, record| library.rows(record.blueprint_fields, data, record) if blueprint?(record) }
+          change_records(Nibble::Library::Copies.mentioning(model.all, args["set"]), message) { |data, record| library.rows(record.blueprint_fields, data, record) if blueprint?(record) }
         end
         left = library.left.uniq.map { |record| "#{record.record_type} #{record.id} (#{record.locale})" }
         [ left.empty? ? message : "#{message}, leaving #{left.join(', ')} where #{args['field']} doesn't point at one published entry", count ]
@@ -136,6 +136,7 @@ module Nibble
       def share_identical(args)
         sharing = ShareIdentical.new(args)
         scopes = args["collection"].present? ? [ Records::Entry.where(collection: args["collection"]) ] : [ Records::Entry, Records::Term, Records::GlobalSet ].map(&:all)
+        scopes = scopes.map { |scope| Nibble::Library::Copies.mentioning(scope, args["set"]) }
         scopes.each { |scope| (scope.klass.column_names.include?("deleted_at") ? scope.where(deleted_at: nil) : scope).find_each { |record| sharing.read(record) if blueprint?(record) } }
         sharing.share!
         message = "share identical #{args['set']} blocks, as #{sharing.shared} shared #{'block'.pluralize(sharing.shared)}"
