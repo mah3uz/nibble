@@ -57,7 +57,7 @@ class Nibble::Forms::ContentOptionsCheckTest < ActiveSupport::TestCase
     found = problems("forms/broken.yml")
     [
       "field 'nowhere' options.from: no collection 'missing'",
-      "field 'filtered' options.where.code: isn't filterable (only columns and relationship fields are)",
+      "field 'filtered' options.where.code: isn't filterable (only columns, relationship fields, toggles and fields with one choice are)",
       "field 'valued' options.order isn't an options key; use from, where, not, sort, limit, value, label, parent",
       "field 'valued' options.limit must be a whole number from 1 to 200",
       "field 'valued' options names 'steps', which isn't a column or a single-value field of entries:services",

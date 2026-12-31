@@ -1,5 +1,19 @@
 posts:
   from: entries:posts
+  when: { unless_any: { show: [equals featured, equals chosen] } }
   sort: published_at:desc
   limit: { from: $set.count, default: 3 }
+  fields: [excerpt, published_at, featured_image]
+featured:
+  from: entries:posts
+  when: { show: featured }
+  where: { featured: true }
+  sort: published_at:desc
+  limit: { from: $set.count, default: 3 }
+  fields: [excerpt, published_at, featured_image]
+chosen:
+  from: entries:posts
+  when: { show: chosen }
+  where: { id: { in: $set.chosen } }
+  sort: picked
   fields: [excerpt, published_at, featured_image]

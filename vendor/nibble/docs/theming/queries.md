@@ -67,12 +67,13 @@ Only published content is ever returned to a public page.
 |---|---|
 | `where` | conditions a record must match |
 | `not` | conditions that exclude a record |
-| `sort` | `field:asc` or `field:desc`, or a list of them — a column or any field of the blueprint. Without it, the collection's or taxonomy's own `sort`, then `id` |
+| `sort` | `field:asc` or `field:desc`, or a list of them — a column or any field of the blueprint, or [`picked`](#51-what-an-editor-picked). Without it, the collection's or taxonomy's own `sort`, then `id` |
 | `limit`, `offset` | a fixed slice |
 | `paginate` | `{ per_page, param }` — pages, driven by a URL parameter; a bare number, `paginate: 12`, is `per_page` alone |
 | `counts` | on a `terms:` source, a collection handle; each term gets `entries_count`, the entries of that collection related to it |
 | `include` | relationship fields to load in full rather than as references; on a structured collection, `children` for the entries beneath each one |
 | `fields` | only these fields of the blueprint — smaller pages, fewer queries. The keys every record has (`id`, `uri`, `url`, `title`…) always come too; `parent` adds the title and address of the page above |
+| `when` | run the query only when the block, or the page, is set a certain way — see [below](#52-only-when-needed) |
 | `locale` | a locale other than the page's |
 | `q` | the search terms, for a `search:` source |
 
@@ -113,16 +114,17 @@ Relationship conditions compare IDs, which is why they are usually written with 
 |---|---|
 | columns — `id`, `title`, `slug`, `uri`, `status`, `published_at`, `position`, `author_id`, `blueprint`, `template`, … | `eq`, `ne`, `in`, `lt`, `lte`, `gt`, `gte`, `null`, `prefix` |
 | relationship fields — `entries`, `terms` | `in`, `all`, `none` |
+| `toggle`, and a `select`, `radio` or `button_group` with one choice | `eq`, `ne`, `in`, `null` |
 
-A bare value means `eq` for a column and `in` for a relationship.
+A bare value means `in` for a relationship and `eq` for anything else. `featured: true` finds the entries whose toggle is on;
+`featured: false` finds the rest, those saved before the toggle existed included.
 
 `not` leaves out only the records that match. A record with nothing in that column stays, so
 `not: { unpublish_at: { lte: $now } }` keeps the entries that never end.
 
 > [!WARNING]
-> Only columns and relationship fields can be filtered. A condition on an ordinary field — `featured: { eq: true }`
-> — is refused, because the values are not indexed and the query would have to read every entry. Model a flag you
-> need to filter on as a taxonomy, or as a relationship.
+> Other fields can't be filtered. A condition on text or a number — `excerpt: { eq: … }` — is refused. Values
+> in a toggle or a choice are not indexed, so in a collection of many thousands a relationship is quicker.
 
 ## 5. Variables
 
@@ -165,6 +167,41 @@ posts:
 
 Without a `default`, a blank field shows up to 100 for `limit` and 12 for `per_page`. A number outside 1 to 100 is
 held to that range.
+
+### 5.1 What an editor picked
+
+An `entries` field in a block holds summaries — a title and an address. To show picked entries in full, ask for them by
+the field, and keep the editor's order with `sort: picked`:
+
+```yaml
+# site/themes/tidewater/views/sets/customer_stories.yml
+stories:
+  from: entries:stories
+  where: { id: { in: $set.stories } }
+  sort: picked
+```
+
+`picked` needs a `where.id.in`, whose order it keeps. A `terms` field works the same with a `terms:` source.
+
+### 5.2 Only when needed
+
+A block that shows one of several things needs only one of its queries. `when` takes the
+[conditions a field uses](../reference/conditions.md), read from the block's own values, or from the page's in a view's
+or a layout's sidecar:
+
+```yaml
+latest:
+  from: entries:posts
+  when: { show: latest }
+  limit: 3
+featured:
+  from: entries:posts
+  when: { show: featured }
+  where: { featured: true }
+```
+
+A query that doesn't run gives an empty list, so a view can read it without checking. `when: { unless: { show: latest } }`
+turns the condition round.
 
 ## 6. Pagination
 
@@ -341,7 +378,7 @@ An unknown key, an unknown field, an operator a field does not support, or a var
 error — at render time in development, and in `bin/rails nibble:check`, which reads every view and layout sidecar in the theme:
 
 ```
-✗ site/themes/tidewater/views/posts/show.yml: query 'related' where.featured: isn't filterable (only columns and relationship fields are)
+✗ site/themes/tidewater/views/posts/show.yml: query 'related' where.excerpt: isn't filterable (only columns, relationship fields, toggles and fields with one choice are)
 ```
 
 A misspelled `sort` fails your check rather than quietly sorting by nothing in production.

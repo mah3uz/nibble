@@ -15,6 +15,8 @@ module Nibble
         end
       end
 
+      def values = (set || (entry || term)&.values).to_h.transform_values { |value| plain(value) }
+
       private
 
       def variable(path)
@@ -28,7 +30,16 @@ module Nibble
         when "set" then set
         else raise Invalid.new("$#{name}", "isn't a query variable")
         end
-        rest.empty? ? identity(root) : dig(root, rest)
+        rest.empty? ? identity(root) : plain(dig(root, rest))
+      end
+
+      # A block's values are already presented, so a chosen record is a summary of it and a choice has its label beside it.
+      def plain(value)
+        case value
+        when Array then value.map { |item| plain(item) }
+        when Hash then value.key?("id") ? value["id"] : value.key?("label") ? value["value"] : value
+        else value
+        end
       end
 
       def identity(value) = value.respond_to?(:record_type) ? value.id : value

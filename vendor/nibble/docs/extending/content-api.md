@@ -106,7 +106,7 @@ The listing endpoints take the same options as a [query sidecar](../theming/quer
 
 | Parameter | Example | Means |
 |---|---|---|
-| `filter[field]` | `filter[topics]=12,15` | `in` for a relationship, `eq` for a column |
+| `filter[field]` | `filter[topics]=12,15` | `in` for a relationship, `eq` for a column, a toggle or a field with one choice |
 | `filter[field][op]` | `filter[published_at][gt]=2026-09-01` | any operator a query supports |
 | `sort` | `sort=-published_at,title` | `-` for descending |
 | `fields` | `fields=title,url,excerpt` | only these fields |

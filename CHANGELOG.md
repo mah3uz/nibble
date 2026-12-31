@@ -62,6 +62,11 @@ since would go with it.
 - **`rename_taxonomy` and `delete_taxonomy`**, content migrations for a taxonomy that left the schema. Entries, roles and
   connected apps follow a rename; a delete refuses while its terms are in use, unless told `force: true`. `nibble:check`
   now names both.
+- **Queries can filter on a switch or a choice.** `where: { featured: true }` works on a `toggle`, and on a `select`,
+  `radio` or `button_group` with one choice; entries saved before the toggle existed count as off.
+- **A block can show the entries picked in it**, in full and in the editor's order: `where: { id: { in: $set.picks }
+  }` with `sort: picked`. And `when` runs a query only if the block is set to need it. The crumbs theme's posts block
+  uses all three: the latest, featured or chosen posts.
 
 ### What's fixed
 

@@ -189,4 +189,19 @@ class NibbleCrumbsTest < ActionDispatch::IntegrationTest
     assert_equal [ "latest_posts", "Fresh crumbs" ], block.values_at("type", "heading")
     assert_equal [ "The week I renamed one thing", "Tools that earned their keep" ], block["queries"]["posts"].map { |post| post["title"] }
   end
+
+  test "the posts block shows the featured posts, or chosen ones in the editor's order, and only asks for those" do
+    first, second = %w[the-first-crumb the-week-i-renamed-one-thing].map { |slug| Nibble::Records::Entry.find_by!(collection: "posts", slug:) }
+    change(first, :publish, "featured" => true)
+    about = Nibble::Records::Entry.find_by!(collection: "pages", slug: "about")
+    blocks = [ { "id" => "a", "type" => "latest_posts", "show" => "featured" },
+               { "id" => "b", "type" => "latest_posts", "show" => "chosen", "chosen" => [ first.id.to_s, second.id.to_s ] } ]
+    change(about, :publish, "blocks" => blocks)
+    Nibble::PageCache.store.clear
+
+    get "/about"
+    featured, chosen = props["props"]["page"]["blocks"].map { |block| block["queries"].transform_values { |posts| posts.map { |post| post["title"] } } }
+    assert_equal({ "posts" => [], "featured" => [ first.title ], "chosen" => [] }, featured)
+    assert_equal({ "posts" => [], "featured" => [], "chosen" => [ first.title, second.title ] }, chosen)
+  end
 end

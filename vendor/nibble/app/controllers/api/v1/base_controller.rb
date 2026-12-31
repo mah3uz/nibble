@@ -47,7 +47,7 @@ module Api
       def spec_for(source)
         {
           "from" => source, "locale" => locale,
-          "where" => filters, "sort" => sorts, "include" => list(:include), "fields" => list(:fields),
+          "where" => filters&.each_key { |handle| shown!(source, handle) }, "sort" => sorts, "include" => list(:include), "fields" => list(:fields),
           "paginate" => { "per_page" => per_page, "param" => "page[number]" }
         }.compact_blank
       end
@@ -58,6 +58,14 @@ module Api
         raise Nibble::Query::Invalid.new("filter", "must be a map of fields") unless raw.respond_to?(:to_unsafe_h)
 
         raw.to_unsafe_h.transform_values { |value| value.is_a?(Hash) ? value.transform_values { |item| split(item) } : split(value) }
+      end
+
+      # What a field holds can't be read here once it is kept out of the API, so it can't be asked about either.
+      def shown!(source, handle)
+        field = Nibble::Query::Source.parse(source, Nibble.schema).fields(Nibble.schema)[handle.to_s]
+        return unless field && Nibble::Query::Choice.problem(field).nil? && !field.api?
+
+        raise Nibble::Query::Invalid.new("where.#{handle}", "isn't available here") if Nibble.config.defaults_at_least?(Nibble::Presenter::API_HIDES_FIELDS_SINCE)
       end
 
       def sorts

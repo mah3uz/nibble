@@ -1,15 +1,18 @@
 module Nibble
   class Query
     class Spec
-      KEYS = %w[from where not q locale sort paginate limit offset include fields counts].freeze
+      KEYS = %w[from where not q locale sort paginate limit offset include fields counts when].freeze
       COLUMN_OPERATORS = %w[eq ne in lt lte gt gte null prefix].freeze
       RELATION_OPERATORS = %w[in all none].freeze
       MAX_PER_PAGE = 100
 
-      Condition = Data.define(:field, :operator, :value, :relation)
-      Sort = Data.define(:column, :direction, :field)
+      Condition = Data.define(:field, :operator, :value, :relation, :choice)
+      Sort = Data.define(:column, :direction, :field) do
+        def picked? = column == PICKED
+      end
+      PICKED = "picked".freeze
 
-      attr_reader :source, :conditions, :exclusions, :q, :locale, :sorts, :paginate, :limit, :offset, :include, :fields, :counts, :raw
+      attr_reader :source, :conditions, :exclusions, :q, :locale, :sorts, :paginate, :limit, :offset, :include, :fields, :counts, :condition, :raw
 
       VARIABLE = /\A\$(set|entry)\.\w+\z/
 
@@ -26,7 +29,8 @@ module Nibble
         @source = Source.parse(@raw["from"], schema)
         raise Invalid.new((@raw.keys - %w[from]).first, "isn't supported by form sources") if source.form? && @raw.keys != [ "from" ]
         @relation_fields = source.relation_fields(schema)
-        @field_handles = source.fields(schema).keys
+        @source_fields = source.fields(schema)
+        @field_handles = @source_fields.keys
         @conditions = parse_conditions(@raw["where"], "where")
         @exclusions = parse_conditions(@raw["not"], "not")
         @q = @raw["q"]
@@ -41,11 +45,16 @@ module Nibble
         @offset = @raw["offset"].nil? ? nil : Integer(@raw["offset"], exception: false) || raise(Invalid.new("offset", "must be a number"))
         raise Invalid.new("paginate", "can't be combined with limit") if @paginate && @limit
         @counts = parse_counts
+        @condition = parse_when
         @include = @raw["include"].nil? ? [] : parse_list("include") { |handle| includable?(handle) }
         @fields = @raw.key?("fields") ? parse_list("fields") { |handle| valid_field?(handle) || raise(Invalid.new("fields", "unknown field '#{handle}'")) } : nil
       end
 
+      def runs?(values) = condition.nil? || Conditions.visible?(condition, values:)
+
       def params = paginate ? [ paginate["param"] ] : []
+
+      def picks = conditions.find { |condition| condition.field == "id" && condition.operator == "in" }
 
       def column_fields_only? = !source.search? && fields && fields.all? { |handle| source.columns.include?(handle) || handle == "url" }
 
@@ -67,14 +76,16 @@ module Nibble
 
         raw.flat_map do |field, condition|
           relation = @relation_fields.key?(field)
-          raise Invalid.new("#{key}.#{field}", "isn't filterable (only columns and relationship fields are)") unless relation || source.columns.include?(field)
+          choice = @source_fields[field] unless relation || source.columns.include?(field)
+          problem = Choice.problem(choice) unless relation || source.columns.include?(field)
+          raise Invalid.new("#{key}.#{field}", problem) if problem
 
           operators = condition.is_a?(Hash) ? condition : { (relation ? "in" : "eq") => condition }
           operators.map do |operator, value|
-            allowed = relation ? RELATION_OPERATORS : COLUMN_OPERATORS
+            allowed = relation ? RELATION_OPERATORS : choice ? Choice::OPERATORS : COLUMN_OPERATORS
             raise Invalid.new("#{key}.#{field}.#{operator}", "isn't an operator (use #{allowed.join(', ')})") unless allowed.include?(operator)
 
-            Condition.new(field:, operator:, value:, relation:)
+            Condition.new(field:, operator:, value:, relation:, choice:)
           end
         end
       end
@@ -86,11 +97,27 @@ module Nibble
         Array(raw).map do |entry|
           column, direction = entry.to_s.split(":", 2)
           field = !source.columns.include?(column) && source.fields(@schema).key?(column)
+          next picked_sort(direction) if column == PICKED && !field
           raise Invalid.new("sort", "'#{column}' isn't a sortable column or field") unless source.columns.include?(column) || field
           raise Invalid.new("sort", "direction must be asc or desc") unless [ nil, "asc", "desc" ].include?(direction)
 
           Sort.new(column:, direction: (direction || "asc").to_sym, field:)
         end
+      end
+
+      def picked_sort(direction)
+        raise Invalid.new("sort", "picked has no direction; it keeps the order things were chosen in") if direction
+        raise Invalid.new("sort", "picked needs where.id.in, the list to keep the order of") unless picks
+
+        Sort.new(column: PICKED, direction: :asc, field: false)
+      end
+
+      def parse_when
+        raw = @raw["when"]
+        return if raw.nil?
+        raise Invalid.new("when", "must be a map of fields to conditions") unless raw.is_a?(Hash) && raw.any?
+
+        Field::CONDITIONAL.(raw) ? raw : { "if" => raw }
       end
 
       def parse_counts

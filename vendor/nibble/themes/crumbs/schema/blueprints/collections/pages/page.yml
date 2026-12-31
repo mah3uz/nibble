@@ -47,10 +47,22 @@ tabs:
                     display: Latest posts
                     icon: layout-list
                     preview_image: previews/latest_posts.svg
-                    instructions: The newest posts from the blog, kept up to date by itself.
+                    instructions: The newest posts from the blog, the featured ones, or those you choose.
                     fields:
+                      - handle: show
+                        field:
+                          type: button_group
+                          default: latest
+                          options: { latest: Latest, featured: Featured, chosen: Chosen }
+                      - handle: chosen
+                        field:
+                          type: entries
+                          display: Posts
+                          collections: [posts]
+                          instructions: Shown in this order.
+                          if: { show: chosen }
                       - handle: count
-                        field: { type: integer, min: 1, max: 12, default: 3 }
+                        field: { type: integer, min: 1, max: 12, default: 3, unless: { show: chosen } }
                       - handle: heading
                         field: { type: text }
   seo:

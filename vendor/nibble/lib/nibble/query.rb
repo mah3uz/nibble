@@ -16,6 +16,8 @@ module Nibble
     end
 
     def result
+      return Result.new(records: [], pagination: (empty_page if spec.paginate), spec:, snippets: {}) unless spec.runs?(context.values)
+
       Dependencies.add(spec.source.tag)
       return search_result if spec.source.search?
       return files_result if files_source?
@@ -38,6 +40,8 @@ module Nibble
       Result.new(records:, pagination:, spec:, snippets: {}, counts: spec.counts ? entry_counts(records) : {})
     end
 
+    def empty_page = { "current_page" => 1, "per_page" => spec.paginate["per_page"], "total" => 0, "last_page" => 1 }
+
     def entry_counts(terms)
       collection = spec.counts
       Dependencies.add("collection:#{collection}")
@@ -56,12 +60,27 @@ module Nibble
       scope = scope.where(locale: context.resolve(spec.locale || "$locale"))
       spec.conditions.each { |condition| scope = scope.where(node(model, condition)) }
       spec.exclusions.each { |condition| scope = scope.where(excluding(node(model, condition))) }
-      spec.sorts.each { |sort| scope = sort.field ? scope.order(field_order(model, sort)) : scope.order(sort.column => sort.direction) }
+      spec.sorts.each { |sort| scope = sorted(scope, model, sort) }
       scope = scope.order(:id)
       spec.column_fields_only? ? scope.select(*(PRESENTER_COLUMNS & model.column_names), *(spec.fields & model.column_names)) : scope
     end
 
     private
+
+    def sorted(scope, model, sort)
+      return picked(scope, model) if sort.picked?
+
+      sort.field ? scope.order(field_order(model, sort)) : scope.order(sort.column => sort.direction)
+    end
+
+    def picks = Array.wrap(context.resolve(spec.picks.value)).compact_blank
+
+    def picked(scope, model)
+      ids = picks.filter_map { |id| Integer(id.to_s, exception: false) }.uniq
+      return scope if ids.empty?
+
+      scope.order(ids.each_with_index.reduce(Arel::Nodes::Case.new(model.arel_table[:id])) { |order, (id, index)| order.when(id).then(index) }.asc)
+    end
 
     # A folder is a different store, so a query over one filters the index instead of building a relation.
     def files_source? = spec.source.entries? && Files.collections.any? { |item| item.handle == spec.source.handle }
@@ -71,6 +90,8 @@ module Nibble
       spec.conditions.each { |condition| pages = pages.select { |page| matches?(page, condition) } }
       spec.exclusions.each { |condition| pages = pages.reject { |page| matches?(page, condition) } }
       spec.sorts.each do |sort|
+        next pages = pages.sort_by { |page| picks.map(&:to_s).index(page.id.to_s) || picks.size } if sort.picked?
+
         pages = pages.sort_by { |page| sort_key(value_for(page, sort.column)) }
         pages = pages.reverse if sort.direction.to_s == "desc"
       end
@@ -98,6 +119,8 @@ module Nibble
 
       actual = value_for(page, condition.field)
       value = context.resolve(condition.value)
+      return Choice.matches?(actual, condition.choice, condition.operator, value) if condition.choice
+
       case condition.operator
       when "eq" then actual == value
       when "ne" then actual != value
@@ -155,6 +178,8 @@ module Nibble
     def node(model, condition)
       table = model.arel_table
       value = context.resolve(condition.value)
+      return Choice.node(model, condition.choice, condition.operator, value) if condition.choice
+
       condition.relation ? relation_node(table, condition, value) : column_node(table[condition.field], condition.operator, value)
     end
 

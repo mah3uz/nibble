@@ -184,4 +184,76 @@ class Nibble::QueryTest < ActiveSupport::TestCase
       assert_match "only for entries of a structured collection", error.message, from
     end
   end
+
+  def with_choices
+    path = Rails.root.join("test/nibble_themes/starter/schema/blueprints/collections/posts/post.yml")
+    themes = Pathname(Dir.mktmpdir("nibble-choices"))
+    FileUtils.cp_r(Rails.root.join("test/nibble_themes/starter"), themes.join("starter"))
+    blueprint = YAML.safe_load(path.read)
+    blueprint["tabs"]["main"]["sections"].first["fields"].push(
+      { "handle" => "featured", "field" => { "type" => "toggle" } },
+      { "handle" => "tone", "field" => { "type" => "select", "options" => { "calm" => "Calm", "loud" => "Loud" } } },
+      { "handle" => "moods", "field" => { "type" => "select", "multiple" => true, "options" => { "a" => "A" } } }
+    )
+    themes.join("starter/schema/blueprints/collections/posts/post.yml").write(blueprint.to_yaml)
+    use_nibble_starter(themes_path: themes)
+    yield
+  ensure
+    FileUtils.rm_rf(themes) if themes
+  end
+
+  def set_data(post, values) = post.update_columns(data: post.data.merge(values))
+
+  test "a toggle filters a query, and a post saved before the toggle existed counts as off" do
+    with_choices do
+      set_data(@posts[0], "featured" => true)
+      set_data(@posts[1], "featured" => false)
+
+      assert_equal [ @posts[0].title ], titles({ from: "entries:posts", where: { featured: true } })
+      others = @posts.map(&:title).sort - [ @posts[0].title ]
+      assert_equal others, titles({ from: "entries:posts", where: { featured: false }, sort: "title:asc" })
+      assert_equal others, titles({ from: "entries:posts", not: { featured: true }, sort: "title:asc" })
+      assert_equal others, titles({ from: "entries:posts", where: { featured: { ne: true } }, sort: "title:asc" })
+      assert_equal 4, titles({ from: "entries:posts", where: { featured: { in: [ true, false ] } } }).size
+      assert_empty titles({ from: "entries:posts", where: { featured: { in: [] } } })
+    end
+  end
+
+  test "a field with one choice filters a query, from a block's own choice too" do
+    with_choices do
+      set_data(@posts[0], "tone" => "calm")
+      set_data(@posts[1], "tone" => "loud")
+
+      assert_equal [ @posts[0].title ], titles({ from: "entries:posts", where: { tone: "$set.tone" } }, set: { "tone" => { "value" => "calm", "label" => "Calm" } })
+      assert_equal @posts.first(2).map(&:title).sort, titles({ from: "entries:posts", where: { tone: { in: %w[calm loud] } }, sort: "title:asc" })
+      assert_equal @posts.map(&:title).sort - [ @posts[1].title ], titles({ from: "entries:posts", where: { tone: { ne: "loud" } }, sort: "title:asc" })
+      assert_equal @posts.first(2).map(&:title).sort, titles({ from: "entries:posts", where: { tone: { null: false } }, sort: "title:asc" })
+
+      error = assert_raises(Nibble::Query::Invalid) { run_query({ from: "entries:posts", where: { moods: "a" } }) }
+      assert_match "holds several values", error.message
+    end
+  end
+
+  test "entries picked in a block come back in full, in the order they were picked" do
+    picks = [ @posts[2], @posts[0], @posts[3] ]
+    summaries = picks.map { |post| { "id" => post.id, "title" => post.title } }
+    spec = { from: "entries:posts", where: { id: { in: "$set.picks" } }, sort: "picked" }
+
+    assert_equal picks.map(&:title), titles(spec, set: { "picks" => summaries })
+    assert_equal [ picks.first.title ], titles(spec, set: { "picks" => summaries.first }), "a field that holds one pick works the same"
+    assert_empty titles(spec, set: { "picks" => [] })
+    assert_equal "sort", assert_raises(Nibble::Query::Invalid) { run_query({ from: "entries:posts", sort: "picked" }) }.key
+  end
+
+  test "a query with a when runs only for a block set that way, and keeps its shape when it doesn't" do
+    spec = { from: "entries:posts", when: { show: "featured" } }
+    chosen = { "show" => { "value" => "featured", "label" => "Featured" } }
+
+    assert_equal 4, titles(spec, set: chosen).size
+    assert_queries_count(0) { assert_empty titles(spec, set: { "show" => { "value" => "latest", "label" => "Latest" } }) }
+    assert_equal 4, titles({ from: "entries:posts", when: { unless: { show: "featured" } } }, set: {}).size
+    paged = run_query(spec.merge(paginate: { per_page: 2 }), set: {})
+    assert_equal({ "current_page" => 1, "per_page" => 2, "total" => 0, "last_page" => 1 }, paged.pagination)
+    assert_equal "when", assert_raises(Nibble::Query::Invalid) { run_query({ from: "entries:posts", when: "featured" }) }.key
+  end
 end

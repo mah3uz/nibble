@@ -153,6 +153,23 @@ class Api::V1::ContentApiTest < ActionDispatch::IntegrationTest
     assert_not body["data"].key?("internal_note")
   end
 
+  # Without this a caller could learn a hidden value by asking which entries have it.
+  test "a choice kept out of the API can't be filtered on there either" do
+    mark_api_false(load_defaults: "0.15.0")
+    blueprint = @nibble_themes.join("records/schema/blueprints/collections/articles/article.yml")
+    data = YAML.safe_load(blueprint.read)
+    data["tabs"]["main"]["sections"][0]["fields"].push({ "handle" => "at_risk", "field" => { "type" => "toggle", "api" => false } }, { "handle" => "featured", "field" => { "type" => "toggle" } })
+    blueprint.write(data.to_yaml)
+    Nibble.reset_schema!
+    publish_entry(create_entry("articles", { "title" => "Main", "at_risk" => true, "featured" => true }))
+
+    get "/api/v1/collections/articles/entries", params: { filter: { at_risk: "true" } }, headers: auth
+    assert_response :bad_request
+
+    get "/api/v1/collections/articles/entries", params: { filter: { featured: "true" } }, headers: auth
+    assert_equal [ "Main" ], body["data"].map { |entry| entry["title"] }
+  end
+
   # A behaviour a site would notice ships switched off until the site opts in.
   test "a site that has not raised load_defaults still gets api: false fields" do
     mark_api_false(load_defaults: "0.14.7")

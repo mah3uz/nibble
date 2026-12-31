@@ -158,7 +158,7 @@ A set can run queries of its own. Put a sidecar beside its view, `views/sets/<se
 # views/sets/related_posts.yml
 posts:
   from: entries:posts
-  topics: { in: $set.topics }
+  where: { topics: { in: $set.topics } }
 ```
 
 ```vue

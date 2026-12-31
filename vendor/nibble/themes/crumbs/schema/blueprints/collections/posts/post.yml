@@ -14,6 +14,8 @@ tabs:
             field: { type: terms, taxonomies: [authors], max_items: 1, listable: true }
           - handle: topics
             field: { type: terms, taxonomies: [topics], listable: true }
+          - handle: featured
+            field: { type: toggle, listable: true, instructions: Featured posts can be shown together in a block. }
           - import: nibble::featured_image
   seo:
     display: SEO
