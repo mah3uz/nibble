@@ -23,6 +23,12 @@ module Nibble
           report(records, "item", "updated", failures)
         end
 
+        def linked
+          raise ActiveRecord::RecordNotFound unless item
+
+          scope.kept.where(id: ids).select { |record| Access.can?(user, "#{prefix}.#{name}.view", record) }
+        end
+
         private
 
         def entries? = kind == "collections"
@@ -42,7 +48,8 @@ module Nibble
 
         def attrs_for(action, handle)
           case action
-          when "trash" then { "force" => true }
+          when "trash" then { "force" => true, "redirect_to" => values[:redirect_to].to_s }
+          when "unpublish" then { "redirect_to" => values[:redirect_to].to_s }
           when "move"
             parent = values[:parent_id].to_s
             raise ActionController::BadRequest, "choose where to move them" if parent.blank?

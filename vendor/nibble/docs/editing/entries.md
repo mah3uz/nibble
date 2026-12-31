@@ -160,5 +160,5 @@ See [Restore something you deleted](trash.md) for restoring it, or deleting it f
 A page with pages under it cannot be trashed until they are moved or trashed first.
 
 > [!WARNING]
-> If other entries link to the one you are trashing — a menu, a related post — Nibble lists them and asks you to
-> confirm. Those links break until you restore the entry or point them somewhere else.
+> If a menu or another page uses what you are trashing or unpublishing, one entry or several, Nibble names those places and
+> asks you to confirm. They stop showing it until it is back. You can also send its visitors to another page.

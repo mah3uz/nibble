@@ -30,6 +30,7 @@ const state = useConfirmState()
             v-if="!field.options.length"
             :id="`confirm-${field.handle}`"
             v-model="state.values[field.handle]"
+            :placeholder="field.placeholder"
             @keydown.enter.prevent="answerConfirm(true)"
           />
           <Select v-else v-model="state.values[field.handle]">

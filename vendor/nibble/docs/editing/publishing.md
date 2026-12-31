@@ -98,8 +98,11 @@ and it can be published again at any time. A visitor who follows an old link fin
 counted — see [Fix search results, share cards and broken links](redirects-and-seo.md).
 
 > [!WARNING]
-> Unpublishing a page that is in a menu, or that other pages link to, leaves those links pointing at nothing until
-> you put it back or add a redirect.
+> When a menu or another page uses it, Nibble names those places first: they stop showing it until you publish it again.
+> Links written inside text aren't always known, so give an address under **Send visitors to another page** when there is
+> a good place to go. The redirect goes away by itself once the page is published again.
+
+An unpublish date does the same with nobody watching, so the date field says how many places use the entry.
 
 ## 7. What visitors see, and when
 

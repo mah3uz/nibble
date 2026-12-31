@@ -1,6 +1,18 @@
 module Nibble
   module Cp
     class ActionsController < BaseController
+      SHOWN = 5
+
+      # What the person is told before several things are taken down at once.
+      def usage
+        records = Nibble::Cp::Actions.for(params.require(:resource), user: Nibble::Current.user, ids: params[:ids]).linked
+        used = records.filter_map do |record|
+          usage = Nibble::Cp::Usage.new(record).props(Nibble::Current.user)
+          { title: record.title.presence || "Untitled", total: usage["total"], by: usage["items"].first(SHOWN).pluck("title") } if usage["total"].positive?
+        end
+        render json: { used: used.first(SHOWN), total: used.size, addresses: records.any? { |record| record.is_a?(Nibble::Records::Entry) && record.live? && record.uri.present? } }
+      end
+
       def run
         actions = Nibble::Cp::Actions.for(params.require(:resource), user: Nibble::Current.user, ids: params[:ids],
           values: params[:values] || {}, ip: request.remote_ip)

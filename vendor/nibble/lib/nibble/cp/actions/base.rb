@@ -21,6 +21,9 @@ module Nibble
 
         def needs_password? = false
 
+        # The records whose links would break when they go; a kind that nothing links to has none.
+        def linked = []
+
         def run(handle)
           raise ActiveRecord::RecordNotFound unless self.class::HANDLES.include?(handle)
 

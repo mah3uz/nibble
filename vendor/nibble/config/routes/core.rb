@@ -58,6 +58,7 @@ Rails.application.routes.draw do
       delete "apps/:id", to: "connected_apps#destroy", as: :disconnect_app
     end
     post "actions", to: "actions#run", as: :actions
+    get "actions/usage", to: "actions#usage", as: :actions_usage
     resources :roles, except: %i[show]
     resources :api_tokens, only: %i[index create destroy], path: "api-tokens"
     resource :agent_access, only: %i[show update], path: "agent-access", controller: "agent_access"

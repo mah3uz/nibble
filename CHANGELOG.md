@@ -70,6 +70,9 @@ since would go with it.
 - **Turn existing copies into one shared block.** After **Save to library**, Nibble says how many other pages have the
   same block and offers to use the shared one there. The content migration `share_identical` does it for a whole site:
   copies that say the same become one shared block, and no page looks different.
+- **Taking pages down says what will break.** Unpublishing, and trashing or unpublishing several at once, now name the
+  pages and menus that use them first, as trashing one did. You can send visitors to another page in the same step;
+  that redirect goes away when the page is published again. An unpublish date says how many places use the entry.
 
 ### What's fixed
 

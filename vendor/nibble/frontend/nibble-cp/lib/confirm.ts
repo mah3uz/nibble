@@ -5,6 +5,7 @@ export type ConfirmField = {
   label: string
   options: { value: string; label: string }[]
   value?: string
+  placeholder?: string
 }
 
 type ConfirmOptions = {

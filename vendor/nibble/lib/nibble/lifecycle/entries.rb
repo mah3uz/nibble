@@ -119,6 +119,7 @@ module Nibble
         record.save!
         transition!(from, "unpublished")
         revision!(:save)
+        leave_redirect!(302)
         emit("record.unpublished", "changes" => diff(before, record.snapshot))
       end
 
@@ -146,6 +147,7 @@ module Nibble
         invalid!(:base, "Move or trash its child entries first.") if record.children.kept.exists?
 
         trash_record!
+        leave_redirect!(301)
       end
 
       def restore
@@ -282,7 +284,18 @@ module Nibble
         record.save!(validate: false)
       end
 
+      def leave_redirect!(status)
+        to = attrs["redirect_to"].to_s.strip
+        return if to.blank? || !@was_live || @previous_uri.blank?
+
+        invalid!(:redirect_to, "must be an address on this site, starting with /") unless to.match?(%r{\A/(?!/)\S*\z})
+        redirect = Records::Redirect.find_or_initialize_by(from: @previous_uri)
+        invalid!(:redirect_to, "leads back to the page being taken down") unless redirect.update(to:, status:, source: "auto")
+      end
+
+      # A page back at its address answers there itself, so the redirect left while it was away has to go.
       def emit(name, extra = {})
+        Records::Redirect.where(from: record.uri, source: "auto").delete_all if record.live? && !@was_live && record.uri.present?
         super(name, { "uri" => record.uri, "previous_uri" => @previous_uri, "was_live" => @was_live }.merge(extra))
       end
     end

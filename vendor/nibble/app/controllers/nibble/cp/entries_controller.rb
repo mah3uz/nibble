@@ -191,7 +191,9 @@ module Nibble
           items << { "handle" => "published_at", "field" => { "type" => "date", "display" => "Publish date", "time_enabled" => true } }
         end
         if entry.expires?
-          items << { "handle" => "unpublish_at", "field" => { "type" => "date", "display" => "Unpublish date", "time_enabled" => true } }
+          used = entry.persisted? ? Nibble::Cp::Usage.new(entry).items.size : 0
+          warning = "Used in #{used} #{'place'.pluralize(used)}, which will no longer show it after this date." if used.positive?
+          items << { "handle" => "unpublish_at", "field" => { "type" => "date", "display" => "Unpublish date", "time_enabled" => true, "instructions" => warning }.compact }
         end
         if entry.structured?
           items << { "handle" => "parent", "field" => { "type" => "entries", "display" => "Parent", "max_items" => 1,

@@ -10,6 +10,7 @@ import RevisionHistory from '@/components/cp/revisions/RevisionHistory.vue'
 import { Button } from '@/components/ui/button'
 import type { Breadcrumb } from '@/lib/breadcrumbs'
 import { useConfirm } from '@/lib/confirm'
+import { REDIRECT, usedSentence } from '@/lib/takedown'
 import { usePanel } from '@/lib/panel'
 import { provideLibrary } from '@nibble-cp/fieldtypes/library'
 import { registerCoreFieldtypes } from '@nibble-cp/fieldtypes/core'
@@ -96,22 +97,32 @@ function onJump(tabHandle: string | null, fieldHandle: string) {
 const historyOpen = ref(new URLSearchParams(usePage().url.split('?')[1] ?? '').has('history'))
 
 const usedIn = computed(() => {
-  if (!props.usage?.total) return ''
-  const names = props.usage.items.slice(0, 5).map((item) => item.title)
-  const rest = props.usage.total - names.length
-  const list = new Intl.ListFormat('en').format(rest > 0 ? [...names, `${rest} more`] : names)
-  return `It is used by ${list}, which will no longer show it. `
+  const names = props.usage?.items.slice(0, 5).map((item) => item.title) ?? []
+  return usedSentence(props.usage?.total ?? 0, names)
 })
+const redirectFields = computed(() => (props.resourceKey === 'entry' && visitUrl.value ? [REDIRECT] : []))
 
 const confirm = useConfirm()
 async function destroy() {
-  const ok = await confirm({
+  const answer = await confirm({
     title: `Move “${props.title}” to the trash?`,
     description: `${usedIn.value}You can restore it from the trash later.`,
     confirmText: 'Move to trash',
     dangerous: true,
+    fields: redirectFields.value,
   })
-  if (ok && props.urls.trash) router.post(props.urls.trash, { [props.resourceKey]: { force: true } })
+  if (answer && props.urls.trash) router.post(props.urls.trash, { [props.resourceKey]: { ...answer, force: true } })
+}
+
+async function unpublish() {
+  if (!props.usage?.total && !redirectFields.value.length) return save('unpublish')
+  const answer = await confirm({
+    title: `Unpublish “${props.title}”?`,
+    description: `${usedIn.value}You can publish it again at any time.`,
+    confirmText: 'Unpublish',
+    fields: redirectFields.value,
+  })
+  if (answer) save('unpublish', { extra: answer })
 }
 
 async function duplicate() {
@@ -163,7 +174,7 @@ async function duplicate() {
             :can-review="can.review"
             @save="save('save')"
             @publish="(message) => save('publish', { message })"
-            @unpublish="save('unpublish')"
+            @unpublish="unpublish"
             @discard="save('discard')"
             @submit="save('submit')"
             @approve="save('approve')"
@@ -261,7 +272,7 @@ async function duplicate() {
             :can-review="can.review"
             @save="save('save')"
             @publish="(message) => save('publish', { message })"
-            @unpublish="save('unpublish')"
+            @unpublish="unpublish"
             @discard="save('discard')"
             @submit="save('submit')"
             @approve="save('approve')"

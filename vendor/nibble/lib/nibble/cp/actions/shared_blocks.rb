@@ -8,6 +8,11 @@ module Nibble
         def unpublish = change("unpublish", "library.publish", "unpublished")
         def trash = change("trash", "library.delete", "moved to the trash", "force" => true)
 
+        def linked
+          authorize!("library.view")
+          Records::LibraryBlock.kept.where(id: ids).to_a
+        end
+
         private
 
         def change(action, ability, done, attrs = {})

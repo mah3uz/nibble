@@ -68,7 +68,7 @@ export function usePublishForm(options: UsePublishFormOptions) {
     base: () => meta.value.updated_at,
   })
 
-  function save(commit: Commit, opts: { message?: string } = {}) {
+  function save(commit: Commit, opts: { message?: string; extra?: Record<string, string> } = {}) {
     const creating = meta.value.id == null
     const url = creating ? urls.value.update : urlFor(commit)
     if (!url) return
@@ -76,7 +76,7 @@ export function usePublishForm(options: UsePublishFormOptions) {
 
     form.transform((data: Record<string, unknown>) => {
       submitted.value = data
-      return { [options.resourceKey]: { ...data, ...(opts.message ? { message: opts.message } : {}) } }
+      return { [options.resourceKey]: { ...data, ...(opts.message ? { message: opts.message } : {}), ...opts.extra } }
     })
     skipNextGuard()
     const visit = {
