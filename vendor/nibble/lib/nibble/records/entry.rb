@@ -60,6 +60,7 @@ module Nibble
       def dated? = collection_item["dated"] == true
       def expires? = collection_item["expires"] == true
       def structured? = collection_item["structure"].is_a?(Hash)
+      def orderable? = structured? || collection_item["orderable"] == true
       def max_depth = structured? ? collection_item["structure"]["max_depth"] : nil
       def route = collection_item["route"].to_s
       def revisions_keep = collection_item.data.dig("revisions", "keep") || DEFAULT_REVISIONS_KEEP

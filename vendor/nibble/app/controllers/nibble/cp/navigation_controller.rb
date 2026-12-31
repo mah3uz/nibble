@@ -96,7 +96,7 @@ module Nibble
         menu.queries.filter_map do |handle|
           collection = Nibble.schema.collection(handle) or next
           taxonomies = Array(collection["taxonomies"]).filter_map { |taxonomy| Nibble.schema.taxonomy(taxonomy) }
-          { handle:, title: collection["title"], structured: collection["structure"].present?,
+          { handle:, title: collection["title"], structured: collection["structure"].present?, ordered: collection["structure"].present? || collection["orderable"] == true,
             taxonomies: taxonomies.map { |taxonomy| { handle: taxonomy.handle, title: taxonomy["title"] } } }
         end
       end

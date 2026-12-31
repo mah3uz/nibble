@@ -139,7 +139,7 @@ const termGroups = computed(() =>
   })),
 )
 const sorts = computed(() => {
-  const offered = QUERY_SORTS.filter((sort) => !sort.structured || source.value?.structured)
+  const offered = QUERY_SORTS.filter((sort) => !sort.ordered || source.value?.ordered)
   return form.sort === 'default' || offered.some((sort) => sort.value === form.sort)
     ? offered
     : [...offered, { value: form.sort, label: `Sorted by ${form.sort}` }]

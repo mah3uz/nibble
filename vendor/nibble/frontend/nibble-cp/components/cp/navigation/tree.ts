@@ -2,10 +2,10 @@ import type { NavItemErrors, NavKindDef, NavTreeItem } from './types'
 
 export type Path = number[]
 
-export const QUERY_SORTS: { value: string; label: string; structured?: boolean }[] = [
+export const QUERY_SORTS: { value: string; label: string; ordered?: boolean }[] = [
   { value: 'title', label: 'By title' },
   { value: 'published_at:desc', label: 'Newest first' },
-  { value: 'position', label: 'In the order of the structure', structured: true },
+  { value: 'position', label: 'In their own order', ordered: true },
 ]
 
 // A query item's children come from its collection on the site, so none are added by hand.

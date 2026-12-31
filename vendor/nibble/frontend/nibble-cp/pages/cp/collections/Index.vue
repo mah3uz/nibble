@@ -29,7 +29,12 @@ defineProps<{
   calendar?: CalendarData
 }>()
 
-const VIEW_ICONS: Record<string, string> = { list: 'layout-list', tree: 'navigation', calendar: 'calendar' }
+const VIEW_ICONS: Record<string, string> = {
+  list: 'layout-list',
+  tree: 'navigation',
+  order: 'list-ol',
+  calendar: 'calendar',
+}
 
 const switchView = (view: string) => router.get(window.location.pathname, { view }, { preserveState: true })
 

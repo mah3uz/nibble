@@ -93,7 +93,7 @@ module Nibble
       def parse_sorts
         return [] if source.search? || source.form?
 
-        raw = @raw["sort"] || source.schema_item(@schema)["sort"]
+        raw = @raw["sort"] || source.schema_item(@schema).sorts
         Array(raw).map do |entry|
           column, direction = entry.to_s.split(":", 2)
           field = !source.columns.include?(column) && source.fields(@schema).key?(column)

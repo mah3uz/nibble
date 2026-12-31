@@ -58,11 +58,9 @@ module Nibble
 
       def reorder
         authorize!(ability("edit"))
-        Array(params[:order]).each_with_index do |row, position|
-          entry = Nibble::Records::Entry.kept.find_by(id: row[:id], collection: @collection.handle) or next
-          Nibble::Lifecycle.call(entry, :move, { "parent_id" => row[:parent_id].presence, "position" => position }, actor: Nibble::Current.user)
-        end
-        redirect_back_or_to cp_collection_root_path(@collection.handle), notice: "Order saved."
+        rows = params.permit(order: %i[id parent_id]).fetch(:order, [])
+        failures = Nibble::EntryOrder.save(@collection.handle, rows, actor: Nibble::Current.user)
+        redirect_back_or_to cp_collection_root_path(@collection.handle), **(failures.empty? ? { notice: "Order saved." } : { alert: failures.first })
       end
 
       private

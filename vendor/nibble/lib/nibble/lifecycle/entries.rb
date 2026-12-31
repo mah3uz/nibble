@@ -18,6 +18,7 @@ module Nibble
         record.status = "draft"
         record.created_by_id = actor&.id
         record.author_id ||= actor&.id
+        record.position ||= last_position if record.orderable? && !record.structured?
 
         apply!(with_slug(incoming({})), full: false)
         revision!(:save)
@@ -37,7 +38,7 @@ module Nibble
       end
 
       def move
-        invalid!(:parent_id, "only entries in a structured collection can be moved") unless record.structured?
+        invalid!(:parent_id, "only entries in a structured or orderable collection can be moved") unless record.orderable?
         before = record.snapshot
         record.parent_id = attrs["parent_id"].presence&.to_i
         record.position = attrs["position"].to_i if attrs.key?("position")
@@ -283,6 +284,8 @@ module Nibble
         record.updated_at = Time.current
         record.save!(validate: false)
       end
+
+      def last_position = Records::Entry.where(collection: record.collection, locale: record.locale).maximum(:position).to_i + 1
 
       def leave_redirect!(status)
         to = attrs["redirect_to"].to_s.strip

@@ -76,6 +76,10 @@ since would go with it.
 - **Site settings and menus have a history.** **History** on a settings group or a menu lists every save, with who
   made it and what changed, and **Restore** puts an earlier one back. Versions saved before this release are there
   too. Passwords and keys are never shown.
+- **Put a list in your own order.** Add `orderable: true` to a collection such as a team or a set of services, and it
+  gets an **Order** view: drag entries, or move one up, down, to the top or to the bottom. The tree of a structured
+  collection has the same menu. Several can go to the top or bottom together from the list, and the site, queries and
+  menus follow the order.
 
 ### What's fixed
 

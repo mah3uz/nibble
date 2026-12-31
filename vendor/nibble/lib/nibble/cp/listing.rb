@@ -273,7 +273,7 @@ module Nibble
           scope = scope.where(id: Records::Relation.where(source_type: model.record_type, field: field.handle, target_id: ids).select(:source_id))
         end
         scope = field_filtered(scope)
-        field_sort? ? scope.order(*field_order, default_order, id: :asc) : scope.order(sort_column => sort_direction.to_sym, id: :asc)
+        field_sort? ? scope.order(*field_order, default_order, id: :asc) : scope.order({ sort_column => sort_direction.to_sym }, *(:title if sort_column == "position"), id: :asc)
       end
 
       def field_sort? = !model.column_names.include?(sort_column)
@@ -290,10 +290,12 @@ module Nibble
       end
 
       def default_order
-        column = item["sort"].to_s.split(":").first
+        column = default_sort.first
         column = "updated_at" unless model.column_names.include?(column)
-        { column => item["sort"].to_s.split(":").last == "asc" ? :asc : :desc }
+        { column => default_sort.last == "asc" ? :asc : :desc }
       end
+
+      def default_sort = item.sorts.first.to_s.split(":")
 
       def only_own? = entries? && !Access.can?(user, ability("view")) && Access.can?(user, ability("edit_own"))
 
@@ -334,7 +336,7 @@ module Nibble
         requested = params[:sort].to_s
         return requested if columns.any? { |column| column["handle"] == requested && column["sortable"] }
 
-        default = item["sort"].to_s.split(":").first
+        default = default_sort.first
         model.column_names.include?(default) ? default : "updated_at"
       end
 
@@ -342,7 +344,7 @@ module Nibble
         requested = params[:dir].to_s
         return requested if %w[asc desc].include?(requested)
 
-        item["sort"].to_s.split(":").last == "asc" ? "asc" : "desc"
+        default_sort.last == "asc" ? "asc" : "desc"
       end
 
       def rows(records)
@@ -415,6 +417,7 @@ module Nibble
 
         available << "publish" if entries? && Access.can?(user, ability("publish"), record) && record.status != "published"
         available << "unpublish" if entries? && Access.can?(user, ability("publish"), record) && %w[published scheduled].include?(record.status)
+        available.push("move_top", "move_bottom") if put_in_order?
         available << "move" if entries? && item["structure"].is_a?(Hash) && Access.can?(user, ability("edit"), record)
         available.concat(assignable_taxonomies.keys.map { |handle| "assign_#{handle}" }) if entries? && Access.can?(user, ability("edit"), record)
         available << "duplicate" if entries? && Access.can?(user, ability("create"))
@@ -439,12 +442,16 @@ module Nibble
           list << action("publish", "Publish", confirm: nil)
           list << action("unpublish", "Unpublish", confirm: "Unpublish the selected entries?")
         end
+        list.push(action("move_top", "Move to top", confirm: nil), action("move_bottom", "Move to bottom", confirm: nil)) if put_in_order?
         list << move_action if entries? && item["structure"].is_a?(Hash) && Access.can?(user, ability("edit"))
         list.concat(assign_actions) if entries? && Access.can?(user, ability("edit"))
         list << action("duplicate", "Duplicate", confirm: nil).merge("bulk" => false) if entries? && Access.can?(user, ability("create"))
         list << action("trash", "Move to trash", confirm: "Move the selected #{entries? ? "entries" : "items"} to the trash?", dangerous: true) if Access.can?(user, ability("delete"))
         list
       end
+
+      # Moving one renumbers the rest, so it takes the right to edit them all.
+      def put_in_order? = entries? && item["orderable"] == true && Access.can?(user, ability("edit"))
 
       # Reka's Select rejects an empty value.
       TOP_LEVEL = "root"

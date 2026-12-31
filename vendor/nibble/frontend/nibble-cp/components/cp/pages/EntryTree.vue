@@ -2,7 +2,11 @@
 import { Link, router } from '@inertiajs/vue3'
 import { useSortable } from '@vueuse/integrations/useSortable'
 import { ref, useTemplateRef } from 'vue'
+import { MoreHorizontal } from '@lucide/vue'
 import CpIcon from '@/components/cp/icons/CpIcon.vue'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { moved, type Place } from '@/lib/order'
 import { statusLabel } from '@/lib/format'
 
 export type TreeNode = {
@@ -32,21 +36,37 @@ useSortable(container, list, {
   fallbackOnBody: true,
   dragClass: 'sortable-drag-clone',
   ghostClass: 'sortable-ghost-placeholder',
-  onUpdate: () => {
-    router.post(
-      `/cp/collections/${props.collection}/entries/reorder`,
-      {
-        order: list.value.map((node) => ({ id: node.id, parent_id: node.parent_id })),
-      },
-      { preserveScroll: true },
-    )
-  },
+  onUpdate: save,
 })
+
+function save() {
+  router.post(
+    `/cp/collections/${props.collection}/entries/reorder`,
+    {
+      order: list.value.map((node) => ({ id: node.id, parent_id: node.parent_id })),
+    },
+    { preserveScroll: true },
+  )
+}
+
+function place(index: number, to: Place) {
+  list.value = moved(list.value, index, to)
+  save()
+}
+
+const PLACES: { to: Place; label: string }[] = [
+  { to: 'top', label: 'Move to top' },
+  { to: 'up', label: 'Move up' },
+  { to: 'down', label: 'Move down' },
+  { to: 'bottom', label: 'Move to bottom' },
+]
+const isStuck = (index: number, to: Place) =>
+  to === 'top' || to === 'up' ? index === 0 : index === list.value.length - 1
 </script>
 
 <template>
   <ul ref="container" class="space-y-1" :class="depth ? 'ms-6 mt-1' : ''" role="list">
-    <li v-for="node in list" :key="node.id">
+    <li v-for="(node, index) in list" :key="node.id">
       <div
         class="flex rounded-xl bg-white text-xs shadow-sm ring-1 ring-black/2 dark:bg-gray-800 dark:shadow-none dark:ring-0"
       >
@@ -73,6 +93,22 @@ useSortable(container, list, {
             class="me-2 hidden truncate rounded-[0.1875rem] border border-gray-300 bg-gray-50 px-1.25 font-mono text-2xs text-gray-700 sm:inline dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             >{{ node.uri }}</span
           >
+          <DropdownMenu v-if="list.length > 1">
+            <DropdownMenuTrigger as-child>
+              <Button variant="ghost" size="icon-sm" :aria-label="`Move ${node.title ?? 'Untitled'}`"
+                ><MoreHorizontal
+              /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                v-for="option in PLACES"
+                :key="option.to"
+                :disabled="isStuck(index, option.to)"
+                @select="place(index, option.to)"
+                >{{ option.label }}</DropdownMenuItem
+              >
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
       <EntryTree

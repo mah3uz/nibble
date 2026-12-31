@@ -147,6 +147,10 @@ In a structured collection — **Pages** — entries sit under one another. Use 
 another, or choose its **Parent** in the column on the right. The URL follows the structure, so moving `/integrations`
 under `/features` makes it `/features/integrations`, with a redirect recorded from the old address.
 
+Some flat lists, such as a team or a set of services, can be put in order too. Switch to the **Order** view, then drag an
+entry by its handle, or open its menu to move it up, down, to the top or to the bottom. The site shows the new order at once.
+In the list, tick several entries and choose **Move to top** or **Move to bottom**.
+
 The page whose slug is `home`, at the top level, is the site's home page.
 
 ## 5. Deleting and restoring

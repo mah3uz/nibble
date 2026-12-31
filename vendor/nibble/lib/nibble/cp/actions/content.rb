@@ -7,6 +7,7 @@ module Nibble
         def run(handle)
           raise ActiveRecord::RecordNotFound unless item
           return duplicate if handle == "duplicate" && entries?
+          return place(handle.delete_prefix("move_").to_sym) if %w[move_top move_bottom].include?(handle) && entries?
 
           action = handle.start_with?("assign_") ? "assign_terms" : handle
           suffix = ABILITIES.fetch(action) { raise ActiveRecord::RecordNotFound }
@@ -44,6 +45,14 @@ module Nibble
           return Outcome.new(notice: nil, alert: result.errors.values.flatten.first) unless result.ok?
 
           Outcome.new(notice: "Duplicated. This is the copy.", go_to: "/cp/collections/#{name}/entries/#{result.record.id}/edit")
+        end
+
+        def place(edge)
+          authorize!("entries.#{name}.edit")
+          raise ActiveRecord::RecordNotFound unless item["orderable"] == true
+
+          failures = EntryOrder.place(name, ids, edge, actor: user)
+          Outcome.new(notice: failures.empty? ? "Moved to the #{edge}." : nil, alert: summary(failures))
         end
 
         def attrs_for(action, handle)

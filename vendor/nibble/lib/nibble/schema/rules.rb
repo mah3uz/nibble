@@ -29,7 +29,7 @@ module Nibble
         "collections" => {
           required: %w[title blueprints],
           keys: {
-            "title" => STRING, "route" => ROUTE, "dated" => BOOLEAN, "expires" => BOOLEAN, "structure" => STRUCTURE,
+            "title" => STRING, "route" => ROUTE, "dated" => BOOLEAN, "expires" => BOOLEAN, "orderable" => BOOLEAN, "structure" => STRUCTURE,
             "index_route" => ROUTE, "index_template" => STRING,
             "taxonomies" => STRINGS, "blueprints" => STRINGS, "template" => STRING, "layout" => STRING,
             "workflow" => WORKFLOW, "requires_slugs" => BOOLEAN, "revisions" => HASH, "sitemap" => HASH, "search" => ->(v) { v == false || STRING.(v) },

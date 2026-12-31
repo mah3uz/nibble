@@ -128,10 +128,22 @@ blueprint can set its own `template`, and so can an entry, so an unusual page do
 |---|---|
 | `dated: true` | entries carry a publish date, and can be scheduled for the future |
 | `expires: true` | entries can also carry an unpublish date; the list shows when each **Starts** and **Ends**, and one past its end reads **Ended** |
+| `orderable: true` | editors put the entries in order themselves, by dragging them in the **Order** view |
 | `sort` | the default order, as `field:asc` or `field:desc` — `published_at:desc`, `title:asc`, `position:asc` |
 
 Tidewater's blog is dated and newest first. Its pages are ordered by `position`, which is what dragging them in the
 Control Plane changes.
+
+A flat list whose order is a choice — a team, a set of services — is `orderable`:
+
+```yaml
+title: Team
+orderable: true
+```
+
+Its queries, listing and menus follow that order without a `sort`; a `sort` of its own still wins. A new entry goes last.
+Entries nobody has put in order yet are listed by title. A collection with a `structure` is ordered in its tree already,
+and one kept in `files` by each file's `order`, so neither can be `orderable`.
 
 ## 6. Publishing, drafts and revisions
 
@@ -229,7 +241,7 @@ it has a guide of its own: [Content as files](content-as-files.md).
 | `route`, `index_route` | route | see [Routes](#2-routes) |
 | `template`, `index_template`, `layout` | view name | |
 | `structure` | `{ max_depth, root }` or `false` | |
-| `dated`, `expires`, `requires_slugs`, `localizable`, `api` | true / false | |
+| `dated`, `expires`, `orderable`, `requires_slugs`, `localizable`, `api` | true / false | |
 | `sort` | `field:direction` | |
 | `workflow` | `simple` or `review` | |
 | `revisions` | `{ keep }` | |

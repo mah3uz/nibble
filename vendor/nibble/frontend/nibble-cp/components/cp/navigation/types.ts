@@ -63,6 +63,7 @@ export type NavQuerySource = {
   handle: string
   title: string
   structured: boolean
+  ordered: boolean
   taxonomies: { handle: string; title: string }[]
 }
 export type NavItemErrors = { messages: string[]; fields: Record<string, string[]> }

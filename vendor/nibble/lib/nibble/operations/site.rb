@@ -57,7 +57,7 @@ module Nibble
           "locales" => Nibble.config.locales.map { |locale| { "code" => locale.code, "default" => locale.default } },
           "collections" => schema.collections.select { |item| Policy.can?(principal, "entries.#{item.handle}.view") }.map do |item|
             { "handle" => item.handle, "title" => AgentAccess.title(item), "blueprints" => schema.blueprints_for(item).map(&:handle),
-              "dated" => item["dated"] == true, "structured" => item["structure"].is_a?(Hash), "review" => item["workflow"].present?,
+              "dated" => item["dated"] == true, "structured" => item["structure"].is_a?(Hash), "orderable" => item["orderable"] == true, "review" => item["workflow"].present?,
               "written_in_files" => item["files"].present?, "route" => item["route"] }.compact
           end,
           "taxonomies" => schema.taxonomies.select { |item| Policy.can?(principal, "terms.#{item.handle}.view") }

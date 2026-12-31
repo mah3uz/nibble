@@ -1,18 +1,18 @@
 module Nibble
   module Cp
     class CollectionsController < BaseController
-      VIEWS = %w[list tree calendar].freeze
-
       def show
         collection = Nibble.schema.collection(params[:handle]) or raise ActiveRecord::RecordNotFound
         authorize!("entries.#{collection.handle}.view")
         structured = collection["structure"].is_a?(Hash)
         dated = collection["dated"] == true
-        view = requested_view(structured, dated)
+        orderable = collection["orderable"] == true && Nibble::Access.can?(Nibble::Current.user, "entries.#{collection.handle}.edit")
+        views = [ "list", ("tree" if structured), ("order" if orderable), ("calendar" if dated) ].compact
+        view = views.include?(params[:view]) ? params[:view] : "list"
 
         props = {
           collection: { handle: collection.handle, title: collection["title"], icon: collection["icon"] || "collections", structured:, dated:, view:,
-                        views: [ "list", ("tree" if structured), ("calendar" if dated) ].compact,
+                        views:,
                         blueprints: blueprint_links(collection) },
           create: create_link(collection)
         }
@@ -20,7 +20,7 @@ module Nibble
         return send_csv(collection, listing) if request.format.csv?
 
         props[:listing] = listing.props if view == "list"
-        props[:tree] = tree(collection) if view == "tree"
+        props[:tree] = tree(collection) if %w[tree order].include?(view)
         props[:calendar] = calendar(collection) if view == "calendar"
 
         render inertia: "cp/collections/Index", props:
@@ -42,13 +42,6 @@ module Nibble
         return nil if collection["files"].present? || !Nibble::Access.can?(Nibble::Current.user, "entries.#{collection.handle}.create")
 
         { label: "New #{collection['title'].to_s.singularize.downcase}", url: "/cp/collections/#{collection.handle}/entries/new" }
-      end
-
-      def requested_view(structured, dated)
-        requested = params[:view].to_s
-        return requested if VIEWS.include?(requested) && (requested != "tree" || structured) && (requested != "calendar" || dated)
-
-        "list"
       end
 
       def tree(collection)

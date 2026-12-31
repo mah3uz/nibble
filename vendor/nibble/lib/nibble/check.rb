@@ -41,6 +41,10 @@ module Nibble
           end
         end
       end
+      schema.collections.select { |item| item["orderable"] }.each do |item|
+        problem(item.path, "orderable is for a flat collection: entries in a structure are already put in order in its tree") if item["structure"].is_a?(Hash)
+        problem(item.path, "orderable is for entries kept in the database: give files an order in their front matter") if item["files"].present?
+      end
       schema.globals.each do |item|
         capture(item.path) { check_fields(global_blueprint(item, schema).fields, item.path) }
       end
