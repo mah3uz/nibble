@@ -90,7 +90,7 @@ class Nibble::Cp::EntriesControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "text/csv", response.media_type
     rows = CSV.parse(response.body)
-    assert_equal %w[Title Status Starts Ends], rows.first
+    assert_equal %w[Title Status Starts Ends ID], rows.first
     assert_equal [ "Kept draft" ], rows.drop(1).map(&:first), "exporting rows the filter excluded would mislead"
   end
 

@@ -27,11 +27,11 @@ module Nibble
       def to_csv
         visible = columns.select { |column| column["visible"] }
         CSV.generate do |csv|
-          csv << CsvCells.row(visible.map { |column| column["label"] })
+          csv << CsvCells.row([ *visible.map { |column| column["label"] }, "ID" ])
           (files? ? file_records : relation.find_each).each do |record|
             fields = record.blueprint_fields
             values = record.values
-            csv << CsvCells.row(visible.map { |column| csv_value(cell(record, fields, values, column["handle"])) })
+            csv << CsvCells.row([ *visible.map { |column| csv_value(cell(record, fields, values, column["handle"])) }, record.id ])
           end
         end
       end
@@ -51,8 +51,21 @@ module Nibble
                             "pages" => [ (total / per_page.to_f).ceil, 1 ].max, "per_page_options" => PER_PAGE_OPTIONS },
           "actions" => actions,
           "presets" => presets,
-          "create" => create_link
+          "create" => create_link,
+          "import_url" => ("/cp/imports/new?resource=#{handle}" if importable?)
         }
+      end
+
+      def export_cell(record, handle)
+        return record.slug if handle == "slug"
+
+        CsvCells.cell(csv_value(cell(record, record.blueprint_fields, record.values, handle)))
+      end
+
+      def importable? = !files? && (Access.can?(user, ability("create")) || Access.can?(user, ability("edit")))
+
+      def all_fields
+        @all_fields ||= blueprints.flat_map { |blueprint| blueprint.fields.all.values }.uniq(&:handle)
       end
 
       # The title is what tells entries apart, so it isn't one to give them all the same.
@@ -67,10 +80,6 @@ module Nibble
       def scope_column = entries? ? :collection : :taxonomy
 
       def blueprints = schema.blueprints_for(item).map { |blueprint| Blueprint.new(blueprint, schema:) }
-
-      def all_fields
-        @all_fields ||= blueprints.flat_map { |blueprint| blueprint.fields.all.values }.uniq(&:handle)
-      end
 
       def listable_fields = all_fields.select(&:listable?)
 

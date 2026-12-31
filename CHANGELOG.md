@@ -89,6 +89,9 @@ since would go with it.
 - **Content check.** **Tools → Content check** lists links inside the site that lead nowhere, links to a section that
   is gone, pictures without alt text and pages without a description of their own, each with a way to open it. The
   asset library can be filtered to pictures without alt text.
+- **Import a spreadsheet.** The upload button above a list of entries or terms takes a CSV file: match its columns,
+  see what would be added, changed or refused, then import it in the background. New entries are drafts and live ones
+  keep the change in a draft. A file the list exported changes nothing until you edit it.
 
 ### What's fixed
 

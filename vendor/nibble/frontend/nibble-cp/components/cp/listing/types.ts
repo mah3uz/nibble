@@ -60,4 +60,5 @@ export type ListingProps = {
   actions: ListingAction[]
   presets: ListingPreset[]
   create: { label: string; url: string } | null
+  import_url?: string | null
 }

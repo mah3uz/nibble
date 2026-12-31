@@ -29,7 +29,7 @@ Open a collection in the sidebar — **Blog** — and its entries are listed.
 - **Filters** narrow it by status, kind of page, language, author or topic. **Save view** keeps a combination you use
   often as a tab beside **All** and **Drafts**.
 - The **columns** button, on the right, chooses which fields are shown. Your choice is remembered.
-- The **download** button beside it exports the list as a CSV file.
+- The **download** button beside it exports the list as a CSV file, and the **upload** button beside that imports one.
 - Click a column heading to sort by it.
 - Columns for fields such as a number, a date or a choice sort too, and fields that offer a filter (a choice, a yes/no
   switch or a date) add it under **Filters**: tick the options you want, pick yes or no, or give a from and to date.
@@ -48,6 +48,25 @@ different on every page, so they aren't offered.
 
 Structured collections, such as **Pages**, also have a **tree** view, and dated ones, such as **Blog**, a **calendar**.
 Switch between them with the buttons at the top right.
+
+### Import a spreadsheet
+
+The **upload** button above a list takes a CSV file: two hundred locations, a price list, a team. It works for categories
+and tags too.
+
+1. Choose the file. Its first row must be headings.
+2. Match each column to a field. Columns named like a field are matched for you; set the rest to **Don't import**.
+3. Choose the column that says which entry a row is, such as **ID** or **Title**. A row that matches nothing is added.
+4. **Check the file** shows what would be added, changed or refused, and why. Nothing is saved yet.
+5. **Import** does it in the background.
+
+New entries are drafts, and a live entry's changes wait in its draft, so you choose when they show. Only cells that differ
+from the entry are saved, and an empty cell clears its field. To change many entries at once, export the list, edit it in a
+spreadsheet and import it back: the **ID** column finds each entry even when its title changed.
+
+Write dates as `2026-12-31`, switches as `Yes` or `No`, and choices, categories and related entries by name, separated by
+commas. Pictures, page blocks and grids don't fit in a cell and aren't imported. A long text the export shortened, which ends
+in `...`, can't be edited in the file. A file holds up to 5,000 rows.
 
 ## 2. Writing an entry
 

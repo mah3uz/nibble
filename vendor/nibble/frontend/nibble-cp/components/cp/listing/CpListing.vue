@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Download } from '@lucide/vue'
+import { Download, Upload } from '@lucide/vue'
+import { Link } from '@inertiajs/vue3'
 import { computed, ref, toRef } from 'vue'
 import { useActions } from '@/components/cp/actions/useActions'
 import { Button } from '@/components/ui/button'
@@ -66,6 +67,9 @@ const bulkActions = computed(() => {
       <slot name="toolbar-extra" />
       <Button v-if="exportable" variant="outline" size="icon" aria-label="Export CSV" as-child>
         <a :href="exportUrl" download><Download /></a>
+      </Button>
+      <Button v-if="listing.import_url" variant="outline" size="icon" aria-label="Import CSV" as-child>
+        <Link :href="listing.import_url"><Upload /></Link>
       </Button>
       <ColumnPicker :columns="listing.columns" @change="state.setColumns" />
     </div>
