@@ -1,6 +1,7 @@
 module Nibble
   module Fieldtypes
     class Slug < Text
+      self.bulk_editable = false
       self.categories = %w[special]
       self.contract_samples = [ "hello-world" ]
       self.selectable_in_forms = false

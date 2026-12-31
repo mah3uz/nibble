@@ -1,7 +1,7 @@
 module Nibble
   class Lifecycle
     class Entries < Handler
-      ACTIONS = %w[create save publish unpublish submit approve reject trash restore purge revert discard_draft go_live expire move assign_terms replace_asset share_block].freeze
+      ACTIONS = %w[create save publish unpublish submit approve reject trash restore purge revert discard_draft go_live expire move assign_terms set_field replace_asset share_block].freeze
       PUBLISHABLE = { "simple" => nil, "review" => %w[approved scheduled] }.freeze
 
       def initialize(...)
@@ -54,21 +54,27 @@ module Nibble
         handle = attrs["field"].to_s
         field = record.blueprint_fields.get(handle)
         invalid!(:field, "isn't a taxonomy field on this entry") unless field&.type == "terms"
-        invalid!(:field, "is read-only") if !principal.system? && field.read_only?(record.draft&.data || record.snapshot)
+        invalid!(:field, "is read-only") if !principal.system? && locked_field?(field)
         ids = Array(attrs["term_ids"]).map(&:to_s).compact_blank
         invalid!(:term_ids, "choose at least one term") if ids.empty?
 
-        merged = ->(current) { field.get("max_items").to_i == 1 ? ids.first : Array.wrap(current).map(&:to_s) | ids }
-        unless record.live? && record.workflow == "simple"
-          @attrs = { handle => merged.call((record.draft&.data || record.snapshot)[handle]) }
-          return save
+        change_field(handle, at_once: record.live? && record.workflow == "simple", full: false) do |current|
+          field.get("max_items").to_i == 1 ? ids.first : Array.wrap(current).map(&:to_s) | ids
         end
+      end
 
-        before = record.snapshot
-        apply!(before.merge(handle => merged.call(before[handle])), full: false)
-        record.draft&.update!(data: record.draft.data.merge(handle => merged.call(record.draft.data[handle])))
-        revision!(:save)
-        emit("record.saved", "changes" => diff(before, record.snapshot))
+      # The change alone goes live, so a draft someone is still working on stays a draft.
+      def set_field
+        handle = attrs["field"].to_s
+        field = record.blueprint_fields.get(handle)
+        invalid!(:field, "This entry doesn't have that field.") unless field&.fieldtype&.bulk_editable
+        invalid!(:field, "#{field.display} is read-only here.") if !principal.system? && locked_field?(field)
+
+        change_field(handle, at_once: self.class.at_once?(record, principal), full: true) { attrs["value"] }
+      end
+
+      def self.at_once?(record, principal)
+        record.live? && record.workflow == "simple" && Policy.can?(principal, "entries.#{record.collection}.publish", record)
       end
 
       def replace_asset
@@ -284,6 +290,21 @@ module Nibble
         record.updated_at = Time.current
         record.save!(validate: false)
       end
+
+      def change_field(handle, at_once:, full:)
+        unless at_once
+          @attrs = { handle => yield((record.draft&.data || record.snapshot)[handle]) }
+          return save
+        end
+
+        before = record.snapshot
+        apply!(before.merge(handle => yield(before[handle])), full:)
+        record.draft&.update!(data: stored(record.draft.data.merge(handle => yield(record.draft.data[handle]))))
+        revision!(:save)
+        emit("record.saved", "changes" => diff(before, record.snapshot))
+      end
+
+      def locked_field?(field) = field.read_only?(record.draft&.data || record.snapshot) || FieldAccess.locked?(field, actor)
 
       def last_position = Records::Entry.where(collection: record.collection, locale: record.locale).maximum(:position).to_i + 1
 

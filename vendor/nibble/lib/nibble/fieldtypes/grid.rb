@@ -1,6 +1,7 @@
 module Nibble
   module Fieldtypes
     class Grid < Fieldtype
+      self.bulk_editable = false
       self.categories = %w[structured]
       self.contract_samples = [ [ { "id" => "row00001" } ] ]
       self.config_field_items = [

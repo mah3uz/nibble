@@ -53,6 +53,7 @@ module Nibble
         capture(item.path) do
           form = Forms::Form.new(item:)
           check_fields(form.fields(schema:), item.path, form: true, unique: form.unique.map(&:to_s))
+          refuse_edit_by(form.fields(schema:), item.path, "a public form's")
           Forms.problems(form, schema:).each { |message| problem(item.path, message) }
           Forms.locale_problems(form, schema:, locales: @config.locales.map(&:code)).each { |message| problem(item.path, message) }
           Forms.warnings(form).each { |message| @warnings << Problem.new(source: item.path.to_s.delete_prefix("#{Rails.root}/"), message:, level: :warning) }
@@ -106,6 +107,11 @@ module Nibble
         check_sets(field, source) if field.fieldtype.is_a?(Fieldtypes::HasSets)
         field.fieldtype.nested_fields.each { |nested| check_fields(nested, source, form:) }
       end
+    end
+
+    def refuse_edit_by(fields, source, whose)
+      names = FieldAccess.walk(fields).map(&:last)
+      problem(source, "edit_by has no effect on #{whose} fields: #{names.to_sentence}") if names.any?
     end
 
     def check_sets(field, source)
@@ -353,6 +359,7 @@ module Nibble
         Array(item["taxonomies"]).each { |handle| problem(item.path, "taxonomy '#{handle}' doesn't exist") unless schema.taxonomy(handle) }
         (item["globals"].is_a?(Array) ? item["globals"] : []).each { |handle| problem(item.path, "global '#{handle}' doesn't exist") unless schema.find(:globals, handle) }
         item_fields = capture(item.path) { Fields.new(item["item_fields"], schema:, source: item.path, key: "item_fields").tap { |fields| check_fields(fields, item.path) } }
+        refuse_edit_by(item_fields, item.path, "a menu item's") if item_fields
         check_entry_fields(item, schema)
         check_menu_kinds(item, schema, item_fields&.handles.to_a)
         Array(item["queries"]).each { |handle| problem(item.path, "queries names collection '#{handle}', which doesn't exist") unless schema.collection(handle) }
@@ -364,6 +371,7 @@ module Nibble
       item["kinds"].to_h.except(*MenuSchema::BUILT_IN_KINDS).each do |handle, kind|
         fields = capture(item.path) { Fields.new(kind.to_h["fields"], schema:, source: item.path, key: "kinds.#{handle}.fields") } or next
         check_fields(fields, item.path)
+        refuse_edit_by(fields, item.path, "a menu item's")
         (fields.handles & item_fields).each { |field| problem(item.path, "kind '#{handle}' field '#{field}' is already an item field, which every item has") }
       end
     end

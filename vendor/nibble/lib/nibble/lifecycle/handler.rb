@@ -26,7 +26,7 @@ module Nibble
         values = before.merge(attrs.slice(*field_handles, *column_keys))
         return values if principal.system? || %w[replace_asset share_block].include?(action)
 
-        (@read_only ||= ReadOnly.new).keep(record.blueprint_fields, values, before)
+        (@read_only ||= ReadOnly.new(actor)).keep(record.blueprint_fields, values, before)
       end
 
       # A new record starts from its fields' defaults; an import reproduces its source exactly, empty fields included.

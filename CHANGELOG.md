@@ -80,6 +80,12 @@ since would go with it.
   gets an **Order** view: drag entries, or move one up, down, to the top or to the bottom. The tree of a structured
   collection has the same menu. Several can go to the top or bottom together from the list, and the site, queries and
   menus follow the order.
+- **Change one field on many entries.** Tick entries or terms in a list and choose **Edit a field** to give them all
+  the same value, such as a category or a **Featured** switch. With the right to publish, live entries change at once
+  and a draft in progress stays a draft.
+- **Keep settings out of a writer's way, or out of their hands.** `advanced: true` folds a field under **Advanced**.
+  `edit_by: tracking` lets only people whose role has **Change tracking fields** change it, wherever the change comes
+  from: the editor, a bulk edit, a restored version or an app.
 
 ### What's fixed
 
@@ -111,6 +117,7 @@ since would go with it.
   only the first hundred or so changes made at once; the rest waited for a later change. All are now delivered, one that fails no longer
   holds back the others, and the publishing schedule picks up any left behind by a stopped process.
 - **The Parent box shows the parent's title** when a page is opened, instead of saying it was deleted.
+- A read-only field inside a block in rich text is now kept on save, as one in a page block or grid already was.
 
 ## 0.25.0 — 2026-10-30 23:27 +0600
 

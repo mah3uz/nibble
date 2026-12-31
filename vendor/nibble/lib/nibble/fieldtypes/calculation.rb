@@ -1,6 +1,7 @@
 module Nibble
   module Fieldtypes
     class Calculation < Fieldtype
+      self.bulk_editable = false
       self.categories = %w[number]
       self.keywords = %w[formula total sum quote price]
       self.selectable = false

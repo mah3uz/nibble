@@ -41,6 +41,8 @@ the option has no default and is simply off.
 | `default` | any value, or `computed:<name>` | the fieldtype's own empty value | what a new entry, term, global or row starts with; see [Defaults](#defaults) |
 | `visibility` | `visible`, `read_only`, `hidden`, `computed` | `visible`, or `read_only` when `read_only: true` | how the Control Plane treats the field; see [Visibility and read-only](#visibility-and-read-only) |
 | `read_only` | `true`, `false`, or a [condition](conditions.md#required-and-read_only-conditions) | `false` | shown but not editable, and kept as it is on every save. A condition makes it read-only only while it passes |
+| `edit_by` | a name in lowercase letters, numbers and underscores | — | only people whose role has **Change … fields** for that name can change the field; it is read-only for the others. See [Fields for some people](../modelling/blueprints.md#21-fields-for-some-people) |
+| `advanced` | `true`, `false` | `false` | the editor folds the field away under **Advanced**, at the end of its section or block |
 | `always_save` | `true`, `false` | `false` | keeps the field's validation running while a [condition](conditions.md#what-a-hidden-field-keeps) hides it |
 | `localizable` | `true`, `false` | `false` | the value differs per locale. `files`, `calculation` and `note` can't be localised |
 | `listable` | `true`, `hidden`, `false` | `hidden` | `true` shows the field as a column in the collection's listing, `hidden` offers it in the column picker, `false` never lists it. A `note` is never listed |

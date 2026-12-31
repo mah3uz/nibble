@@ -2,7 +2,7 @@ module Nibble
   module Cp
     module Actions
       class Content < Base
-        ABILITIES = { "publish" => "publish", "unpublish" => "publish", "trash" => "delete", "move" => "edit", "assign_terms" => "edit" }.freeze
+        ABILITIES = { "publish" => "publish", "unpublish" => "publish", "trash" => "delete", "move" => "edit", "assign_terms" => "edit", "edit_field" => "edit" }.freeze
 
         def run(handle)
           raise ActiveRecord::RecordNotFound unless item
@@ -14,6 +14,8 @@ module Nibble
           records = scope.kept.where(id: ids).to_a
           records.each { |record| authorize!("#{prefix}.#{name}.#{suffix}", record) }
 
+          return edit_field(records) if action == "edit_field"
+
           attrs = attrs_for(action, handle)
           failures = scope.transaction do
             each_failure(records, title: :title.to_proc) do |record|
@@ -22,6 +24,15 @@ module Nibble
             end
           end
           report(records, "item", "updated", failures)
+        end
+
+        # The fields to choose from, as the editor draws them; one shown only beside another field has nothing beside it here.
+        def fields
+          raise ActiveRecord::RecordNotFound unless item
+
+          authorize!("#{prefix}.#{name}.view")
+          { fields: bulk_fields.map { |field| field.to_publish_h.except(*Conditions::KEYS, "read_only_when", "required_when") },
+            meta: bulk_fields.to_h { |field| [ field.handle, field.meta ] } }
         end
 
         def linked
@@ -45,6 +56,29 @@ module Nibble
           return Outcome.new(notice: nil, alert: result.errors.values.flatten.first) unless result.ok?
 
           Outcome.new(notice: "Duplicated. This is the copy.", go_to: "/cp/collections/#{name}/entries/#{result.record.id}/edit")
+        end
+
+        def bulk_fields = @bulk_fields ||= Listing.new(item, user:, params: {}).bulk_fields
+
+        def edit_field(records)
+          handle = values[:field].to_s
+          value = values[:value]
+          value = value.to_unsafe_h if value.respond_to?(:to_unsafe_h)
+          raise ActionController::BadRequest, "choose a field" unless bulk_fields.any? { |field| field.handle == handle }
+
+          drafts = 0
+          failures = each_failure(records, title: :title.to_proc) do |record|
+            next "It doesn't have that field." unless record.blueprint_fields.get(handle)
+
+            draft = entries? && record.live? && !Lifecycle::Entries.at_once?(record, Principal.for(user))
+            result = entries? ? Lifecycle.call(record, :set_field, { "field" => handle, "value" => value }, actor: user) : Lifecycle.call(record, :save, { handle => value }, actor: user)
+            next result.errors.values.flatten.first unless result.ok?
+
+            drafts += 1 if draft
+            nil
+          end
+          outcome = report(records, "item", "updated", failures)
+          drafts.zero? ? outcome : outcome.with(notice: "#{outcome.notice} #{count(drafts, 'live entry')} #{drafts == 1 ? 'keeps' : 'keep'} the change as a draft.")
         end
 
         def place(edge)

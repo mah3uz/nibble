@@ -1,6 +1,7 @@
 module Nibble
   module Fieldtypes
     class Seo < Fieldtype
+      self.bulk_editable = false
       SCHEMA_TYPES = %w[WebPage Article BlogPosting FAQPage Organization LocalBusiness Product Event].freeze
       KEYS = %w[title exact_title description canonical og_image noindex nositemap schema_type json_ld_overrides].freeze
       FLAGS = %w[exact_title noindex nositemap].freeze

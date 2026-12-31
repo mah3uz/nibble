@@ -4,7 +4,7 @@ module Nibble
       class << self
         def groups(schema: Nibble.schema)
           [ collections_group(schema), taxonomies_group(schema), globals_group(schema), navigation_group(schema),
-            library_group, assets_group, forms_group(schema), users_group, tools_group ].compact
+            library_group, assets_group, fields_group(schema), forms_group(schema), users_group, tools_group ].compact
         end
 
         def abilities(schema: Nibble.schema) = flatten(groups(schema:)).map { |node| node["value"] }
@@ -106,6 +106,14 @@ module Nibble
                 children: [ node("assets.delete", "Delete assets") ])
             ])
           ])
+        end
+
+        def fields_group(schema)
+          names = FieldAccess.names(schema)
+          return if names.empty?
+
+          items = names.map { |name, labels| node("fields.#{name}", "Change #{name.humanize(capitalize: false)} fields", "#{labels.to_sentence}. Without it, they can be seen but not changed.") }
+          card("fields", "Fields", [ node("fields.*", "All restricted fields", "Every permission below, including ones added later."), *items ])
         end
 
         def forms_group(schema)

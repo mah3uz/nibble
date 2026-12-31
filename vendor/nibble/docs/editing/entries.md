@@ -37,6 +37,11 @@ Open a collection in the sidebar — **Blog** — and its entries are listed.
 
 Tick entries to act on several at once: publish, unpublish, move, add a topic or move to the trash.
 
+**Edit a field** gives them all the same value for one field, such as a category or a **Featured** switch. It replaces what
+each one had. If you may publish, live entries change on the site at once, and any draft of theirs stays a draft; otherwise,
+and where changes are reviewed, the change waits in a draft. Page blocks, long formatted text and search settings are
+different on every page, so they aren't offered.
+
 > [!NOTE]
 > What you see is what you may do. If your role cannot publish, there is no Publish button — not a button that
 > tells you off when you press it.

@@ -80,6 +80,8 @@ terms. The collection lists which blueprints it allows; the first is the default
 | `localizable` | the value differs per locale |
 | `listable` | `true` shows it as a column in the listing, `hidden` offers it in the column picker, `false` never |
 | `read_only` | shown but not editable, and kept as it is on every save — see below; `{ if: … }` makes it read-only while a condition passes |
+| `edit_by` | only people whose role allows it can change the field — see [Fields for some people](#21-fields-for-some-people) |
+| `advanced` | `true` folds the field away under **Advanced**, at the end of its section or block |
 | `visibility` | `visible`, `read_only`, `hidden` or `computed` |
 | `api` | `false` leaves the field out of the generated TypeScript types and the Content API; a page still receives it |
 
@@ -121,6 +123,26 @@ the field read-only while it passes on the values being saved:
 
 `nibble:check` refuses a `read_only` that isn't `true`, `false` or a map with exactly one of `if`, `if_any`, `unless`,
 `unless_any`, `show_when`, `show_when_any`, `hide_when` or `hide_when_any`.
+
+### 2.1 Fields for some people
+
+Some settings sit among the fields a writer uses but aren't for the writer: a tracking code, an anchor name, a layout
+option. `advanced: true` folds one away under **Advanced**, closed until somebody opens it. It hides clutter, not secrets.
+
+`edit_by` goes further, and names a permission:
+
+```yaml
+- handle: tracking_id
+  field: { type: text, advanced: true, edit_by: tracking }
+```
+
+**Roles** then lists **Change tracking fields**, with the fields it opens. Give several fields the same name to open them
+together. Someone without it still sees the field, but can't change it: in the editor, in bulk, by restoring a version, or
+through an app or token acting as them. What they send for it is ignored, as for any read-only field, and administrators
+can always change it. New entries they make start the field from its `default`, so don't make it `required` without one.
+It works inside grids and page blocks. A form's fields and a menu item's can't take it.
+
+### 2.2 Messages
 
 A failed rule says "Phone isn't in the expected format." unless the field gives its own wording. `messages` is keyed by
 the name of a rule the field has (an `integer` field with a `step` also has `step`, which a form enforces), and each value is a string or a map of locale code to string:

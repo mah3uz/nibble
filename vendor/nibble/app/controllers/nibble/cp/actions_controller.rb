@@ -13,6 +13,10 @@ module Nibble
         render json: { used: used.first(SHOWN), total: used.size, addresses: records.any? { |record| record.is_a?(Nibble::Records::Entry) && record.live? && record.uri.present? } }
       end
 
+      def fields
+        render json: Nibble::Cp::Actions.for(params.require(:resource), user: Nibble::Current.user).fields
+      end
+
       def run
         actions = Nibble::Cp::Actions.for(params.require(:resource), user: Nibble::Current.user, ids: params[:ids],
           values: params[:values] || {}, ip: request.remote_ip)

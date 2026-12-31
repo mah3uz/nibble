@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Download } from '@lucide/vue'
-import { computed, toRef } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import { useActions } from '@/components/cp/actions/useActions'
 import { Button } from '@/components/ui/button'
 import BulkActionsBar from './BulkActionsBar.vue'
+import BulkFieldDialog from './BulkFieldDialog.vue'
 import { buildQuery } from './buildQuery'
 import ColumnPicker from './ColumnPicker.vue'
 import ListingFilters from './ListingFilters.vue'
@@ -27,7 +28,15 @@ const exportUrl = computed(() => {
   return `${window.location.pathname}.csv${query ? `?${query}` : ''}`
 })
 
+const editingField = ref(false)
+const fieldIds = ref<number[]>([])
+
 async function runAction(action: ListingAction, ids: number[]) {
+  if (action.handle === 'edit_field') {
+    fieldIds.value = ids
+    editingField.value = true
+    return
+  }
   await run(action, ids)
   state.clearSelection()
 }
@@ -101,6 +110,12 @@ const bulkActions = computed(() => {
       :actions="bulkActions"
       @run="(action) => runAction(action, [...state.selected.value])"
       @clear="state.clearSelection"
+    />
+    <BulkFieldDialog
+      v-model:open="editingField"
+      :resource="listing.handle"
+      :ids="fieldIds"
+      @done="state.clearSelection"
     />
   </div>
 </template>

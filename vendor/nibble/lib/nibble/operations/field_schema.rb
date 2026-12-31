@@ -42,8 +42,12 @@ module Nibble
         schema = nested(field, rules(field, schema), depth) unless own
         schema = schema.merge("title" => field.display)
         schema = schema.merge("readOnly" => true) if field.visibility == "read_only"
-        notes = [ field.instructions.presence, schema["description"], *labels(field), *conditions(field) ].compact
+        notes = [ field.instructions.presence, schema["description"], *labels(field), *conditions(field), permission(field) ].compact
         notes.any? ? schema.merge("description" => notes.join(" — ")) : schema
+      end
+
+      def permission(field)
+        "Only people whose role allows changing #{field.get('edit_by').humanize(capitalize: false)} fields can change it; otherwise what you send is ignored" if field.get("edit_by")
       end
 
       def rules(field, schema)

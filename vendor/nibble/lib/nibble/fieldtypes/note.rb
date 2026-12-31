@@ -1,6 +1,7 @@
 module Nibble
   module Fieldtypes
     class Note < Fieldtype
+      self.bulk_editable = false
       self.categories = %w[special]
       self.keywords = %w[text paragraph help consent notice]
       self.selectable_in_forms = true

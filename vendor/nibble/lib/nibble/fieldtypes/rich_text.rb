@@ -2,6 +2,7 @@ module Nibble
   module Fieldtypes
     class RichText < Fieldtype
       include HasSets
+      self.bulk_editable = false
 
       INLINE_NODES = %w[text hardBreak].freeze
       DEFAULT_BUTTONS = %w[h2 h3 bold italic unorderedlist orderedlist removeformat quote anchor image table].freeze

@@ -2,6 +2,7 @@ module Nibble
   module Fieldtypes
     class Replicator < Fieldtype
       include HasSets
+      self.bulk_editable = false
 
       self.categories = %w[structured]
       self.contract_samples = [ [ { "id" => "set00001", "type" => "hero" } ] ]

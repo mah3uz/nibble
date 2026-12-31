@@ -1,6 +1,7 @@
 module Nibble
   module Fieldtypes
     class Files < Fieldtype
+      self.bulk_editable = false
       DEFAULT_EXTENSIONS = %w[pdf doc docx xls xlsx csv txt jpg jpeg png gif webp heic].freeze
       KEYS = %w[id filename size content_type].freeze
 

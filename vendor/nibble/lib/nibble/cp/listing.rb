@@ -55,6 +55,11 @@ module Nibble
         }
       end
 
+      # The title is what tells entries apart, so it isn't one to give them all the same.
+      def bulk_fields
+        @bulk_fields ||= all_fields.select { |field| field.fieldtype.bulk_editable && field.visibility == "visible" && field.handle != "title" && !FieldAccess.locked?(field, user) }
+      end
+
       private
 
       def schema = Nibble.schema
@@ -420,6 +425,7 @@ module Nibble
         available.push("move_top", "move_bottom") if put_in_order?
         available << "move" if entries? && item["structure"].is_a?(Hash) && Access.can?(user, ability("edit"), record)
         available.concat(assignable_taxonomies.keys.map { |handle| "assign_#{handle}" }) if entries? && Access.can?(user, ability("edit"), record)
+        available << "edit_field" if bulk_fields.any? && Access.can?(user, ability("edit"), record)
         available << "duplicate" if entries? && Access.can?(user, ability("create"))
         available << "trash" if Access.can?(user, ability("delete"), record)
         available
@@ -444,6 +450,7 @@ module Nibble
         end
         list.push(action("move_top", "Move to top", confirm: nil), action("move_bottom", "Move to bottom", confirm: nil)) if put_in_order?
         list << move_action if entries? && item["structure"].is_a?(Hash) && Access.can?(user, ability("edit"))
+        list << action("edit_field", "Edit a field", confirm: nil) if bulk_fields.any? && Access.can?(user, ability("edit"))
         list.concat(assign_actions) if entries? && Access.can?(user, ability("edit"))
         list << action("duplicate", "Duplicate", confirm: nil).merge("bulk" => false) if entries? && Access.can?(user, ability("create"))
         list << action("trash", "Move to trash", confirm: "Move the selected #{entries? ? "entries" : "items"} to the trash?", dangerous: true) if Access.can?(user, ability("delete"))

@@ -1,6 +1,7 @@
 module Nibble
   module Fieldtypes
     class Secret < Fieldtype
+      self.bulk_editable = false
       MASK = "••••••••".freeze
 
       self.categories = %w[special]
