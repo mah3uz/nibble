@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3'
 import { Copy, Trash2 } from '@lucide/vue'
-import { useMediaQuery } from '@vueuse/core'
 import { computed, ref, useTemplateRef } from 'vue'
 import PageHeader from '@/components/cp/page/PageHeader.vue'
 import StatusIndicator from '@/components/cp/page/StatusIndicator.vue'
@@ -10,6 +9,7 @@ import RevisionHistory from '@/components/cp/revisions/RevisionHistory.vue'
 import { Button } from '@/components/ui/button'
 import type { Breadcrumb } from '@/lib/breadcrumbs'
 import { useConfirm } from '@/lib/confirm'
+import { useViewportQuery } from '@/lib/media-query'
 import { REDIRECT, usedSentence } from '@/lib/takedown'
 import { usePanel } from '@/lib/panel'
 import { provideLibrary } from '@nibble-cp/fieldtypes/library'
@@ -72,7 +72,7 @@ provideLibrary({
   inside: props.resourceKey === 'block',
 })
 
-const viewportIsWide = useMediaQuery('(min-width: 1280px)')
+const viewportIsWide = useViewportQuery('(min-width: 1280px)')
 const livePreview = useTemplateRef<{ popIn: () => void }>('livePreview')
 const livePreviewOpen = ref(false)
 const livePreviewPoppedOut = ref(false)
